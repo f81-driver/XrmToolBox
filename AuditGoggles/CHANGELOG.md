@@ -5,6 +5,7 @@
 ### Other Changes
 
 - Restyled the entity filter box: search icon, placeholder text, and a clear button inside the box that only shows while there is text. Esc clears the filter
+- Filter boxes apply the filter once you stop typing (300 ms) instead of on every keystroke, so typing fast no longer lags; clearing still applies immediately
 
 ## 1.0.25353 (2025-12-19)
 

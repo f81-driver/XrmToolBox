@@ -9,7 +9,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
         public const string ChoiceKind = "Choice value";
 
         public string Kind { get; }
-        public MetaEntity Entity { get; }
+        public TableItem Entity { get; }
         public string DisplayName { get; }
         public string LogicalName { get; }
         public string TypeName { get; }
@@ -20,7 +20,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
         public int? ObjectTypeCode => Entity?.ObjectTypeCode;
         public byte[] IconData => Entity?.IconData;
 
-        public ScanResult(string kind, MetaEntity entity, string displayName, string logicalName, string typeName, string matchedOn, string matchedText, string attributeLogicalName)
+        public ScanResult(string kind, TableItem entity, string displayName, string logicalName, string typeName, string matchedOn, string matchedText, string attributeLogicalName)
         {
             Kind = kind;
             Entity = entity;

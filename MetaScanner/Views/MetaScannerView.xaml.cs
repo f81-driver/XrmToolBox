@@ -1,4 +1,5 @@
 ﻿using Formula81.XrmToolBox.Shared.Parts.Input;
+using Formula81.XrmToolBox.Shared.XrmParts.ViewModels;
 using Formula81.XrmToolBox.Tools.MetaScanner.ViewModels;
 using System;
 using System.ComponentModel;
@@ -12,7 +13,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Views
     {
         private readonly MetaScannerPluginControl _metaScannerPluginControl;
 
-        public EntityListViewModel EntityListViewModel { get; }
+        public TableListViewModel EntityListViewModel { get; }
         public EntityDetailViewModel EntityDetailViewModel { get; }
         public ScanViewModel ScanViewModel { get; }
 
@@ -20,12 +21,11 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Views
         {
             _metaScannerPluginControl = metaScannerPluginControl;
 
-            EntityListViewModel = new EntityListViewModel(_metaScannerPluginControl);
+            // A metadata browser shows every table by default
+            EntityListViewModel = new TableListViewModel(_metaScannerPluginControl, TableListViewModel.AllTablesKey);
             EntityDetailViewModel = new EntityDetailViewModel(_metaScannerPluginControl);
             ScanViewModel = new ScanViewModel(_metaScannerPluginControl);
 
-            EntityListViewModel.FilterReset += EntityListViewModel_FilterReset;
-            EntityListViewModel.PropertyChanged += EntityListViewModel_PropertyChanged;
             EntityDetailViewModel.AttributeFiltersReset += EntityDetailViewModel_AttributeFiltersReset;
             EntityDetailViewModel.PropertyChanged += EntityDetailViewModel_PropertyChanged;
 
@@ -64,11 +64,6 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Views
             }
         }
 
-        private void EntityFilterInput_FilterChanged(string filter)
-        {
-            EntityListViewModel.SetFilter(filter);
-        }
-
         private void AttributeFilterInput_FilterChanged(string filter)
         {
             EntityDetailViewModel.SetAttributeFilter(filter);
@@ -84,23 +79,9 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Views
             EntityDetailViewModel.SetPropertyFilter(filter);
         }
 
-        private void EntityListViewModel_FilterReset(object sender, EventArgs e)
-        {
-            EntityFilterInput.Clear();
-        }
-
         private void EntityDetailViewModel_AttributeFiltersReset(object sender, EventArgs e)
         {
             AttributeFilterInput.Clear();
-        }
-
-        private void EntityListViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(EntityListViewModel.SelectedEntity)
-                && EntityListViewModel.SelectedEntity != null)
-            {
-                ScrollIntoView(EntityListBox, EntityListViewModel.SelectedEntity);
-            }
         }
 
         private void EntityDetailViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -143,14 +124,9 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Views
             }
         }
 
-        private void ScrollIntoView(ListBox listBox, object item)
-        {
-            // Wait for the items to be (re)generated after a filter or source change
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => listBox.ScrollIntoView(item)));
-        }
-
         private void ScrollIntoView(DataGrid dataGrid, object item)
         {
+            // Wait for the rows to be (re)generated after a filter or source change
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => dataGrid.ScrollIntoView(item)));
         }
     }

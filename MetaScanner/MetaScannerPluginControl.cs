@@ -1,5 +1,6 @@
 ﻿using Formula81.XrmToolBox.Shared.Core.Extensions.ComponentModel;
 using Formula81.XrmToolBox.Shared.Xrm.Caches;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using Formula81.XrmToolBox.Tools.MetaScanner.Helpers;
 using Formula81.XrmToolBox.Tools.MetaScanner.Models;
 using Formula81.XrmToolBox.Tools.MetaScanner.Views;
@@ -21,7 +22,7 @@ using XrmToolBox.Extensibility.Interfaces;
 
 namespace Formula81.XrmToolBox.Tools.MetaScanner
 {
-    public partial class MetaScannerPluginControl : PluginControlBase, IGitHubPlugin, IPayPalPlugin
+    public partial class MetaScannerPluginControl : PluginControlBase, IGitHubPlugin, IPayPalPlugin, ITableListHost
     {
         private const string ServiceClientNotAvailableMessage = "Service Client is not available";
 
@@ -77,6 +78,27 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
             ResumeLayout(false);
         }
 
+        #region Table list
+
+        string ITableListHost.TableSortBy { get => Settings.EntitySortBy; set => Settings.EntitySortBy = value; }
+        string ITableListHost.TableCriteria { get => Settings.EntityCriteria; set => Settings.EntityCriteria = value; }
+        bool ITableListHost.IsFavoriteTable(string logicalName) => Settings.IsFavoriteEntity(logicalName);
+        void ITableListHost.FavorizeTable(string logicalName) => Settings.FavorizeEntity(logicalName);
+        void ITableListHost.SaveTableListSettings() => SaveSettings();
+        // Nothing is edited here, so switching tables never loses anything
+        bool ITableListHost.CanChangeTable() => true;
+        void ITableListHost.ShowTableListError(Exception exception, string title) => ShowErrorDialog(exception, title);
+
+        void ITableListHost.TableSelected(TableItem tableItem, string attributeLogicalName)
+        {
+            if (tableItem != null)
+            {
+                ShowEntityDetail(tableItem, attributeLogicalName);
+            }
+        }
+
+        #endregion
+
         internal void LoadEntitiesAsync()
         {
             const string message = "Loading Tables";
@@ -97,7 +119,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
                     var entityMetadatas = response.EntityMetadata;
                     var entityIconDatas = EntityIconCache.Instance.GetMany(entityMetadatas);
                     doWorkEventArgs.Result = entityMetadatas
-                        .Select(em => MetadataHelper.CreateEntity(em,
+                        .Select(em => new TableItem(em,
                             entityIconDatas.TryGetValue(em.LogicalName, out var iconData) ? iconData : null,
                             Settings.IsFavoriteEntity(em.LogicalName)))
                         .ToList();
@@ -112,7 +134,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
                             return;
                         }
                         var entityListViewModel = _metaScannerView.EntityListViewModel;
-                        entityListViewModel.SetEntities(runWorkerCompletedEventArgs.Result as IEnumerable<MetaEntity>);
+                        entityListViewModel.SetEntities(runWorkerCompletedEventArgs.Result as IEnumerable<TableItem>);
                         if (!string.IsNullOrEmpty(selectedLogicalName))
                         {
                             entityListViewModel.Select(entityListViewModel.Find(selectedLogicalName), null);
@@ -130,7 +152,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
             });
         }
 
-        internal void ShowEntityDetail(MetaEntity metaEntity, string attributeLogicalName)
+        internal void ShowEntityDetail(TableItem metaEntity, string attributeLogicalName)
         {
             const string message = "Loading Table Metadata";
             // Selected again the next time the tool opens on this connection
@@ -272,13 +294,13 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
             entityListViewModel.Select(metaEntity, null);
         }
 
-        internal bool CanOpenInMakerPortal(MetaEntity metaEntity)
+        internal bool CanOpenInMakerPortal(TableItem metaEntity)
         {
             return metaEntity?.MetadataId != null
                 && !string.IsNullOrEmpty(ConnectionDetail?.EnvironmentId);
         }
 
-        internal void OpenInMakerPortal(MetaEntity metaEntity)
+        internal void OpenInMakerPortal(TableItem metaEntity)
         {
             if (CanOpenInMakerPortal(metaEntity))
             {
@@ -291,7 +313,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
             return !string.IsNullOrEmpty(ConnectionDetail?.WebApplicationUrl);
         }
 
-        internal void OpenRecords(MetaEntity metaEntity)
+        internal void OpenRecords(TableItem metaEntity)
         {
             if (metaEntity != null
                 && CanOpenRecords())
@@ -328,7 +350,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
 
             LoadSettings();
             _metaScannerView.EntityDetailViewModel.ShowHelperColumns = Settings.ShowHelperColumns;
-            _metaScannerView.EntityListViewModel.NotifySortByChanged();
+            _metaScannerView.EntityListViewModel.NotifySettingsChanged();
             LoadEntitiesAsync();
         }
 

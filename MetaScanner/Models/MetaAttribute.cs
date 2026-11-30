@@ -2,12 +2,15 @@
 using Microsoft.Xrm.Sdk.Metadata;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
 {
     public class MetaAttribute
     {
         private readonly Lazy<IEnumerable<MetaProperty>> _properties;
+        private readonly Lazy<MetaFormula> _formula;
 
         public AttributeMetadata Metadata { get; }
 
@@ -30,8 +33,18 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
         public int? MaxLength { get; }
         public IEnumerable<MetaOption> Options { get; }
 
+        /// <summary>System or business required</summary>
+        public bool IsRequired => Metadata.RequiredLevel?.Value == AttributeRequiredLevel.SystemRequired
+            || Metadata.RequiredLevel?.Value == AttributeRequiredLevel.ApplicationRequired;
+        public bool IsRecommended => Metadata.RequiredLevel?.Value == AttributeRequiredLevel.Recommended;
+        /// <summary>Sorts the required columns first, then the recommended ones</summary>
+        public int RequiredSortOrder => IsRequired ? 0 : IsRecommended ? 1 : 2;
+
         public bool HasOptions => Options != null;
+        public int OptionCount => Options?.Count() ?? 0;
         public IEnumerable<MetaProperty> Properties => _properties.Value;
+        public MetaFormula Formula => _formula.Value;
+        public bool HasFormula => Formula != null;
 
         public MetaAttribute(AttributeMetadata attributeMetadata)
         {
@@ -55,7 +68,18 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
             IsHelper = !string.IsNullOrEmpty(attributeMetadata.AttributeOf);
             MaxLength = MetadataHelper.GetMaxLength(attributeMetadata);
             Options = MetadataHelper.GetOptions(attributeMetadata);
-            _properties = new Lazy<IEnumerable<MetaProperty>>(() => PropertyHelper.GetProperties(attributeMetadata));
+            _formula = new Lazy<MetaFormula>(() => FormulaHelper.GetFormula(attributeMetadata));
+            _properties = new Lazy<IEnumerable<MetaProperty>>(GetProperties);
+        }
+
+        private IEnumerable<MetaProperty> GetProperties()
+        {
+            // The formula definition is shown readable below the properties, so here its XML only takes one line; Copy Value copies all of it
+            return PropertyHelper.GetProperties(Metadata)
+                .Select(mp => mp.Name == FormulaHelper.FormulaDefinitionPropertyName && !string.IsNullOrEmpty(mp.Value)
+                    ? new MetaProperty(mp.Name, Regex.Replace(mp.Value, @"\s+", " ").Trim(), rawValue: mp.Value)
+                    : mp)
+                .ToList();
         }
     }
 }

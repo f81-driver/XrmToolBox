@@ -68,6 +68,14 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.ViewModels
         private MetaAttribute _selectedAttribute;
         public MetaAttribute SelectedAttribute { get => _selectedAttribute; set => SetValue(nameof(SelectedAttribute), value, ref _selectedAttribute); }
 
+        private bool _isChoicesExpanded;
+        /// <summary>The choices section of a column with choices; closed again for every other table</summary>
+        public bool IsChoicesExpanded { get => _isChoicesExpanded; set => SetValue(nameof(IsChoicesExpanded), value, ref _isChoicesExpanded); }
+
+        private bool _isFormulaExpanded;
+        /// <summary>The formula section of a calculated or rollup column; closed again for every other table</summary>
+        public bool IsFormulaExpanded { get => _isFormulaExpanded; set => SetValue(nameof(IsFormulaExpanded), value, ref _isFormulaExpanded); }
+
         private string _attributeCountText;
         public string AttributeCountText { get => _attributeCountText; private set => SetValue(nameof(AttributeCountText), value, ref _attributeCountText); }
 
@@ -230,6 +238,11 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.ViewModels
         internal void SetEntityDetail(EntityDetail detail, string attributeLogicalName)
         {
             var isSameEntity = detail != null && _detail?.Entity.LogicalName == detail.Entity.LogicalName;
+            if (!isSameEntity)
+            {
+                IsChoicesExpanded = false;
+                IsFormulaExpanded = false;
+            }
             Detail = detail;
             if (detail == null)
             {

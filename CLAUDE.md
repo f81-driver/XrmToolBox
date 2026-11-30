@@ -35,10 +35,10 @@ AuditGoggles/             The plugin (old-style csproj, .NET Framework 4.8.1)
   CHANGELOG.md                   Release notes (linked from the nuspec)
 MetaScanner/              The metadata plugin, same structure and conventions as AuditGoggles
   MetaScannerPluginControl.cs    All Dataverse calls (WorkAsync), metadata caches, navigation, settings
-  MetaScannerSettings.cs         Per-connection settings (favorite tables, helper columns, table sort)
+  MetaScannerSettings.cs         Per-connection settings (favorite and last selected table, table criteria and sort, helper columns)
   Views/MetaScannerView.xaml     The whole UI: table list, table details tabs, scan results
-  ViewModels/                    EntityList / EntityDetail / Scan view models
-  Models/                        MetaEntity, MetaAttribute, MetaRelationship, ScanResult, ...
+  ViewModels/                    EntityDetail / Scan view models (the table list is the shared TableListControl)
+  Models/                        MetaAttribute, MetaFormula, MetaRelationship, ScanResult, ...
   Helpers/                       MetadataHelper (friendly type names, details), PropertyHelper (all properties
                                  via reflection), ScanHelper (search), CsvExportHelper
   version.json, MetaScanner.nuspec, CHANGELOG.md   As for AuditGoggles
@@ -47,7 +47,7 @@ ViewDriver/               The personal view plugin, same structure and conventio
   ViewDriverSettings.cs          Per-connection settings (favorite and last selected table, table criteria and sort, system views, preview refresh/page size)
   Views/ViewDriverView.xaml      The whole UI: tables, views, editor tabs, data preview; drag and drop and grid sync in code-behind
   Views/CloneViewWindow.xaml     Name and owner of a cloned view
-  ViewModels/                    EntityList / ViewList / ViewEditor / Preview view models
+  ViewModels/                    ViewList / ViewEditor / Preview view models (the table list is the shared TableListControl)
   Models/ViewDefinition.cs       FetchXML + LayoutXML of a view as XDocuments; every edit is made on the XML
   Models/                        ViewItem, ViewColumn, ViewCondition, ViewOrder, ConditionOperator, EntityDetail, ...
   Helpers/                       MetadataHelper, PreviewHelper (paged query, formatted values), CsvExportHelper
@@ -59,7 +59,8 @@ Shared/                   Shared projects (.shproj/.projitems), compiled INTO th
   Parts/     WPF building blocks: RelayCommand, converters, FilterInputControl, TimePicker, WindowUtility
   Xrm/       Early-bound entities (Audit, SavedQuery, SystemUser, UserQuery, WebResource, GlobalOptionSets, XrmContext), ColumnNames partials,
              metadata extensions, EntityIconCache, embedded entity icons
-  XrmParts/  IIconifiable + converter
+  XrmParts/  IIconifiable + converter; TableListControl + TableListViewModel: the table list of Meta Scanner and View Driver
+             (criteria, sort, favorites, filter), with TableItem, TableCriterion and ITableListHost, which each plugin control implements
 docs/images/              Screenshots used by the README / wiki, and MetaScanner.png / ViewDriver.png (nuspec iconUrl)
 .github/workflows/        build-/publish-auditgoggles.yml, build-/publish-metascanner.yml, build-/publish-viewdriver.yml
 ```

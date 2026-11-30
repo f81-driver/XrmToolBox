@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Features Added
+
+- The table list is now the same as in Meta Scanner and View Driver: favorites and other tables in one list with group headers, table criteria (custom, system, activity, public, ...; only audit-enabled tables are ever listed), sort by display name or logical name, the logical name shown under each table, and a filter that also matches logical name, schema name and type code. Clicking a table still adds audit records of it. Your favorites are kept
+
 ### Other Changes
 
 - Restyled the entity filter box: search icon, placeholder text, and a clear button inside the box that only shows while there is text. Esc clears the filter

@@ -18,6 +18,11 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
             }
         }
 
+        public string EntitySortBy { get; set; }
+
+        /// <summary>Comma separated keys of the checked table criteria, null for the defaults</summary>
+        public string EntityCriteria { get; set; }
+
         public AuditGogglesSettings()
         {
             _favoriteAuditEntitySet = new HashSet<string>();

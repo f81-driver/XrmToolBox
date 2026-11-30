@@ -13,6 +13,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Components\ITableListHost.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\TableCriterion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Components\TableItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\TableListMode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Controls\TableListControl.xaml.cs">
       <DependentUpon>TableListControl.xaml</DependentUpon>
     </Compile>

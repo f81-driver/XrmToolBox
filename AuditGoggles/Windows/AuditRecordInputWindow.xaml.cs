@@ -1,5 +1,5 @@
 ﻿using Formula81.XrmToolBox.Shared.Parts.Input;
-using Formula81.XrmToolBox.Tools.AuditGoggles.Models;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,9 +10,9 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles.Windows
 {
     public partial class AuditRecordInputWindow : Window
     {
-        private IEnumerable<AuditEntity> _auditEntities;
-        public IEnumerable<AuditEntity> AuditEntities { get => _auditEntities; set { _auditEntities = value; OnAuditEntitiesChanged(); } }
-        public AuditEntity AuditEntity { get => AuditEntityComboBox?.SelectedItem as AuditEntity; set => AuditEntityComboBox.SelectedItem = value; }
+        private IEnumerable<TableItem> _auditEntities;
+        public IEnumerable<TableItem> AuditEntities { get => _auditEntities; set { _auditEntities = value; OnAuditEntitiesChanged(); } }
+        public TableItem AuditEntity { get => AuditEntityComboBox?.SelectedItem as TableItem; set => AuditEntityComboBox.SelectedItem = value; }
         public IEnumerable<Guid> Ids { get; private set; }
 
         public AuditRecordInputWindow()

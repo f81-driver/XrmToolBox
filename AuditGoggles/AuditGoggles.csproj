@@ -95,13 +95,11 @@
     <Compile Include="Helpers\CsvExportHelper.cs" />
     <Compile Include="Helpers\EntityAuditHelper.cs" />
     <Compile Include="Helpers\FetchXmlHelper.cs" />
-    <Compile Include="Mocks\AuditEntityItemsControlItemsSource.cs" />
     <Compile Include="Mocks\ColorTestItemsSource.cs" />
     <Compile Include="Mocks\EntityAuditColumnsWindowMocks.cs" />
     <Compile Include="Mocks\EntityAuditFilterOperationListBoxItemsSource.cs" />
     <Compile Include="Mocks\EntityAuditListViewItemsSource.cs" />
     <Compile Include="Mocks\AuditRecordItemsControlItemsSource.cs" />
-    <Compile Include="Models\AuditEntity.cs" />
     <Compile Include="Models\EntityAudit.cs" />
     <Compile Include="Models\AuditRecord.cs" />
     <Compile Include="Models\EntityAuditColumnsItem.cs" />
@@ -110,7 +108,6 @@
     <Compile Include="Models\EntityAuditValue.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="AuditGogglesSettings.cs" />
-    <Compile Include="ViewModels\AuditEntityViewModel.cs" />
     <Compile Include="ViewModels\AuditRecordViewModel.cs" />
     <Compile Include="ViewModels\EntityAuditViewModel.cs" />
     <Compile Include="Views\AuditGogglesView.xaml.cs">

@@ -11,6 +11,7 @@
              xmlns:f81partscontrols="clr-namespace:Formula81.XrmToolBox.Shared.Parts.Controls"
              xmlns:f81partsconverters ="clr-namespace:Formula81.XrmToolBox.Shared.Parts.Converters"
              xmlns:f81xrmpartsconverters ="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Converters"
+             xmlns:f81xrmpartscontrols="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Controls"
              mc:Ignorable="d" 
              d:DesignHeight="760" d:DesignWidth="1200">
     <UserControl.Resources>
@@ -105,89 +106,6 @@
                 <Setter Property="ContextMenu" Value="{StaticResource EntityAuditValueContextMenu}" />
             </Style>
 
-            <DataTemplate x:Key="AuditEntityDataTemplate" DataType="localmodels:AuditEntity">
-                <Button x:Name="AuditEntityButton" HorizontalContentAlignment="Stretch"
-                        BorderThickness="0,0,0,1" BorderBrush="Transparent"
-                        ToolTip="{Binding ToolTip}"
-                        Command="{Binding DataContext.AddCommand, ElementName=AuditRecordItemsControl}"
-                        CommandParameter="{Binding Name}"
-                        Tag="{Binding DataContext, ElementName=AuditEntityGrid}">
-                    <Button.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Command="{Binding PlacementTarget.Tag.FavorizeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                      CommandParameter="{Binding}">
-                                <MenuItem.Style>
-                                    <Style TargetType="MenuItem">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                <Setter Property="Header" Value="Unfavorite" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                        <Setter Property="Header" Value="Favorite" />
-                                    </Style>
-                                </MenuItem.Style>
-                            </MenuItem>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                    <Button.Content>
-                        <Grid Height="24">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="24" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="22" />
-                            </Grid.ColumnDefinitions>
-                            <Border Background="White" CornerRadius="4" Width="22" BorderThickness="1" BorderBrush="DarkGray">
-                                <Image x:Name="IconImage" Source="{Binding Converter={StaticResource IIconifiableToImageConverter}}" Stretch="None" />
-                            </Border>
-                            <TextBlock Text="{Binding DisplayName}" Grid.Column="1" Margin="2,0,0,0" FontSize="14"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            <!-- Favorite star: always shown for favorites, otherwise only on hover -->
-                            <Button Grid.Column="2" Focusable="False" Cursor="Hand"
-                                    Command="{Binding Tag.FavorizeCommand, RelativeSource={RelativeSource AncestorType=Button}}"
-                                    CommandParameter="{Binding}">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="Transparent">
-                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Visibility" Value="Hidden" />
-                                        <Setter Property="ToolTip" Value="Add to Favorites" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                                <Setter Property="ToolTip" Value="Remove from Favorites" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <Viewbox Width="16" Height="16">
-                                    <Path Data="{StaticResource LucideStar}">
-                                        <Path.Style>
-                                            <Style TargetType="Path" BasedOn="{StaticResource LucideIconStyle}">
-                                                <Setter Property="Stroke" Value="Gray" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                        <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                                        <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Path.Style>
-                                    </Path>
-                                </Viewbox>
-                            </Button>
-                        </Grid>
-                    </Button.Content>
-                </Button>
-            </DataTemplate>
-
             <Style x:Key="AttentionButtonStyle" TargetType="Button">
                 <Setter Property="BorderThickness" Value="2"/>
                 <Setter Property="BorderBrush">
@@ -275,7 +193,7 @@
         </ToolBarTray>
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="15*" />
+                <ColumnDefinition Width="15*" MinWidth="180" />
                 <ColumnDefinition Width="3" />
                 <ColumnDefinition Width="85*" />
             </Grid.ColumnDefinitions>
@@ -286,36 +204,9 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid x:Name="AuditEntityGrid" Grid.RowSpan="4" Background="Gray"
-                  DataContext="{Binding AuditEntityViewModel, ElementName=AuditGogglesViewRoot, Mode=OneTime}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="24" />
-                    <RowDefinition Height="24" />
-                    <RowDefinition Height="Auto" MinHeight="24" />
-                    <RowDefinition Height="24" />
-                    <RowDefinition Height="*" MinHeight="200" />
-                </Grid.RowDefinitions>
-
-                <f81partscontrols:FilterInputControl x:Name="AuditEntityFilterTextBox" Grid.Column="2"  Margin="0,0,0,2"
-                                     FilterChanged="AuditEntityFilterTextBox_FilterChanged" />
-
-                <Label Grid.Row="1" Content="Favorites" Foreground="White" />
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              VerticalAlignment="Stretch">
-                    <ItemsControl x:Name="FavoriteAuditEntityItemsControl" ItemTemplate="{StaticResource AuditEntityDataTemplate}"
-                                  ItemsSource="{Binding FavoriteAuditEntitiesViewSource}" />
-                </ScrollViewer>
-                <Label Grid.Row="3" Content="Audit Entities" Foreground="White" />
-                <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              VerticalAlignment="Stretch">
-                    <ItemsControl x:Name="AuditEntityItemsControl" ItemTemplate="{StaticResource AuditEntityDataTemplate}"
-                                  ItemsSource="{Binding AuditEntitiesViewSource}">
-                        <d:ItemsControl.ItemsSource>
-                            <localmocks:AuditEntityItemsControlItemsSource />
-                        </d:ItemsControl.ItemsSource>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
+            <!-- Audit-enabled tables: a click adds audit records of the table -->
+            <f81xrmpartscontrols:TableListControl Grid.RowSpan="4"
+                                                  DataContext="{Binding EntityListViewModel, ElementName=AuditGogglesViewRoot, Mode=OneTime}" />
 
             <GridSplitter Grid.Column="1" Grid.RowSpan="4" HorizontalAlignment="Stretch" />
 

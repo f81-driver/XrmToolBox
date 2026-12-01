@@ -1,14 +1,17 @@
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using Formula81.XrmToolBox.Shared.XrmParts.ViewModels;
 using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Formula81.XrmToolBox.Shared.XrmParts.Controls
 {
     /// <summary>
-    /// The table list shared by the tools; set its DataContext to a <see cref="TableListViewModel"/>
+    /// The table list shared by the tools; set its DataContext to a <see cref="TableListViewModel"/>.
+    /// Its <see cref="TableListViewModel.Mode"/> makes a click select the table or run an action for it.
     /// </summary>
     public partial class TableListControl : UserControl
     {
@@ -39,6 +42,24 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.Controls
         private void TableFilterInput_FilterChanged(string filter)
         {
             _tableListViewModel?.SetFilter(filter);
+        }
+
+        private void TableListBoxItem_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            // Not raised for a click on the favorite star: its button handles the event
+            if (_tableListViewModel?.Mode == TableListMode.Invoke && sender is ListBoxItem listBoxItem)
+            {
+                _tableListViewModel.Invoke(listBoxItem.DataContext as TableItem);
+            }
+        }
+
+        private void TableListBoxItem_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && _tableListViewModel?.Mode == TableListMode.Invoke && sender is ListBoxItem listBoxItem)
+            {
+                _tableListViewModel.Invoke(listBoxItem.DataContext as TableItem);
+                e.Handled = true;
+            }
         }
 
         private void TableListViewModel_FilterReset(object sender, EventArgs e)

@@ -10,7 +10,8 @@
              xmlns:f81xrmpartsviewmodels="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="260">
-    <!-- The table list of a tool: table criteria, sort, favorites, filter and count. DataContext is a TableListViewModel. -->
+    <!-- The table list of a tool: table criteria, sort, favorites, filter and count. DataContext is a TableListViewModel,
+         whose Mode makes a click select a table (Select) or run an action for it, as a button (Invoke). -->
     <UserControl.Resources>
         <ResourceDictionary>
             <f81xrmpartsconverters:IIconifiableToImageConverter x:Key="IIconifiableToImageConverter" />
@@ -163,12 +164,13 @@
     <Grid Background="Gray">
         <Grid.RowDefinitions>
             <RowDefinition Height="26" />
-            <RowDefinition Height="*" />
             <RowDefinition Height="26" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <f81partscontrols:FilterInputControl x:Name="TableFilterInput" Grid.Row="2" Margin="0,2,0,0" Placeholder="Filter tables..."
+        <!-- Under the criteria and sort, above the list -->
+        <f81partscontrols:FilterInputControl x:Name="TableFilterInput" Grid.Row="1" Margin="0,0,0,2" Placeholder="Filter tables..."
                                              FilterChanged="TableFilterInput_FilterChanged"
                                              ToolTip="Filter on display name, logical name, schema name or type code" />
         <Grid Margin="0,0,0,2">
@@ -224,7 +226,7 @@
                       ItemsSource="{x:Static f81xrmpartsviewmodels:TableListViewModel.SortOptions}"
                       SelectedItem="{Binding SortBy}" />
         </Grid>
-        <ListBox x:Name="TableListBox" Grid.Row="1" BorderThickness="0"
+        <ListBox x:Name="TableListBox" Grid.Row="2" BorderThickness="0"
                  HorizontalContentAlignment="Stretch"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  VirtualizingPanel.IsVirtualizing="True"
@@ -237,7 +239,31 @@
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
                     <Setter Property="ContextMenu" Value="{StaticResource TableItemContextMenu}" />
+                    <!-- Invoke mode: a click or Enter on a table runs the action; the star button handles its own click -->
+                    <EventSetter Event="MouseLeftButtonUp" Handler="TableListBoxItem_MouseLeftButtonUp" />
+                    <EventSetter Event="KeyDown" Handler="TableListBoxItem_KeyDown" />
                     <Style.Triggers>
+                        <!-- Invoke mode: the tables act as buttons, highlighted on hover, and never show as selected -->
+                        <DataTrigger Binding="{Binding Tag.Mode, RelativeSource={RelativeSource Self}}" Value="{x:Static f81xrmpartscomponents:TableListMode.Invoke}">
+                            <Setter Property="Cursor" Value="Hand" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="ItemBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="#1F26A0DA" />
+                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#A826A0DA" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </DataTrigger>
                         <!-- Only there to keep the Favorites header while every favorite is hidden -->
                         <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
                             <Setter Property="Visibility" Value="Collapsed" />

@@ -20,12 +20,21 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
         /// <summary>Stored with the criteria in the settings; the criterion keys stored with it are the selection to return to</summary>
         public const string AllTablesKey = "all";
 
+        /// <summary>The requirement that tables have auditing enabled</summary>
+        public const string AuditEnabledKey = "audit";
+
         public const string DisplayNameSort = "Display name";
         public const string LogicalNameSort = "Logical name";
 
         public static IEnumerable<string> SortOptions { get; } = new[] { DisplayNameSort, LogicalNameSort };
 
         public event EventHandler FilterReset;
+
+        /// <summary>A table was clicked, or Enter pressed on it, in <see cref="TableListMode.Invoke"/> mode</summary>
+        public event EventHandler<TableItem> TableInvoked;
+
+        /// <summary>What a click on a table does; set it right after creating the view model</summary>
+        public TableListMode Mode { get; set; } = TableListMode.Select;
 
         private readonly ITableListHost _host;
         private readonly string[] _defaultCriterionKeys;
@@ -39,7 +48,8 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
             get => _selectedEntity;
             set
             {
-                if (value == _selectedEntity || value?.IsPlaceholder == true)
+                // Invoke mode keeps no selection: moving through the list with the keyboard must not run anything
+                if (Mode == TableListMode.Invoke || value == _selectedEntity || value?.IsPlaceholder == true)
                 {
                     return;
                 }
@@ -60,6 +70,8 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
         public IReadOnlyList<TableCriterion> RequirementCriteria { get; }
 
         private readonly List<TableCriterion> _criteria;
+        /// <summary>Requirements that always apply, not in the dropdown; a match is what the table must be, as for an applied requirement</summary>
+        private readonly List<TableCriterion> _fixedCriteria;
         private bool _isApplyingSettings;
 
         /// <summary>The criteria checked before All tables was, restored when it is unchecked</summary>
@@ -119,6 +131,16 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
 
         /// <param name="defaultCriterionKeys">The criteria checked when none are stored yet; <see cref="AllTablesKey"/> to show every table</param>
         public TableListViewModel(ITableListHost host, params string[] defaultCriterionKeys)
+            : this(host, Enumerable.Empty<string>(), defaultCriterionKeys)
+        {
+        }
+
+        /// <param name="fixedCriterionKeys">
+        /// Requirements that always apply, also with All tables, for a tool that can only use those tables (such as <see cref="AuditEnabledKey"/>).
+        /// They are left out of the dropdown and the stored criteria.
+        /// </param>
+        /// <param name="defaultCriterionKeys">The criteria checked when none are stored yet; <see cref="AllTablesKey"/> to show every table</param>
+        public TableListViewModel(ITableListHost host, IEnumerable<string> fixedCriterionKeys, params string[] defaultCriterionKeys)
         {
             _host = host;
             _defaultCriterionKeys = defaultCriterionKeys;
@@ -132,16 +154,19 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
                 new TableCriterion("system", "System", "Tables that are part of Dataverse itself", false, ti => !ti.IsCustom),
                 new TableCriterion("activity", "Activity", "Activity tables, such as email, task and appointment", false, ti => ti.IsActivity)
             };
-            RequirementCriteria = new[]
+            var requirementCriteria = new[]
             {
                 new TableCriterion("advancedfind", "Valid for Advanced Find", "Tables that can be queried in Advanced Find; only these can have views", true, ti => ti.IsValidForAdvancedFind),
                 new TableCriterion("public", "Public", "Hide private tables, which are for internal use by Dataverse", true, ti => !ti.IsPrivate),
-                new TableCriterion("audit", "Audit enabled", "Only tables with auditing enabled", true, ti => ti.IsAuditEnabled),
+                new TableCriterion(AuditEnabledKey, "Audit enabled", "Only tables with auditing enabled", true, ti => ti.IsAuditEnabled),
                 // Unchecked hides them, as for deprecated tables below: letting them in is what takes a check
                 new TableCriterion("intersect", "Intersect", "Show the intersect tables of many-to-many relationships", true, ti => !ti.IsIntersect, appliesWhenUnchecked: true),
                 // Unchecked hides them: deprecated tables are rarely wanted, so letting them in is what takes a check
                 new TableCriterion("deprecated", "Deprecated", "Show tables whose display name starts with [Deprecated] or (Deprecated)", true, ti => !ti.IsDeprecated, appliesWhenUnchecked: true)
             };
+            var fixedKeys = new HashSet<string>(fixedCriterionKeys ?? Enumerable.Empty<string>());
+            _fixedCriteria = requirementCriteria.Where(tc => fixedKeys.Contains(tc.Key)).ToList();
+            RequirementCriteria = requirementCriteria.Except(_fixedCriteria).ToList();
             _criteria = KindCriteria.Concat(RequirementCriteria).ToList();
             foreach (var criterion in _criteria)
             {
@@ -207,10 +232,11 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
 
         private void UpdateCriteriaText()
         {
+            var fixedText = _fixedCriteria.Any() ? $"\nAlways: {string.Join(", ", _fixedCriteria.Select(tc => tc.Label))}" : string.Empty;
             if (_isAllTables)
             {
                 CriteriaText = "All tables";
-                CriteriaToolTip = "Show every table";
+                CriteriaToolTip = "Show every table" + fixedText;
                 return;
             }
             var checkedKinds = KindCriteria.Where(tc => tc.IsChecked).Select(tc => tc.Label).ToList();
@@ -220,7 +246,8 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
                 : checkedRequirements.Any() ? $"{kindsText} (+{checkedRequirements.Count})"
                 : kindsText;
             CriteriaToolTip = $"Show: {kindsText}"
-                + (checkedRequirements.Any() ? $"\nOnly: {string.Join(", ", checkedRequirements)}" : string.Empty);
+                + (checkedRequirements.Any() ? $"\nOnly: {string.Join(", ", checkedRequirements)}" : string.Empty)
+                + fixedText;
         }
 
         internal bool CanExecuteFavorize(object parameter)
@@ -287,6 +314,15 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
             _selectedEntity = tableItem;
             NotifyPropertyChanged(nameof(SelectedEntity));
             _host.TableSelected(tableItem, attributeLogicalName);
+        }
+
+        /// <summary>Raises <see cref="TableInvoked"/> for the table, in <see cref="TableListMode.Invoke"/> mode only</summary>
+        public void Invoke(TableItem tableItem)
+        {
+            if (Mode == TableListMode.Invoke && tableItem != null && !tableItem.IsPlaceholder)
+            {
+                TableInvoked?.Invoke(this, tableItem);
+            }
         }
 
         public void SetEntities(IEnumerable<TableItem> entities)
@@ -398,6 +434,10 @@ namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
 
         private bool IsInCriteria(TableItem tableItem)
         {
+            if (!_fixedCriteria.All(tc => tc.IsMatch(tableItem)))
+            {
+                return false;
+            }
             // All criteria checked would still apply the requirements, so All tables skips the criteria instead
             if (_isAllTables)
             {

@@ -11,22 +11,6 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Helpers
 {
     internal static class MetadataHelper
     {
-        internal static ViewEntity CreateEntity(EntityMetadata entityMetadata, byte[] iconData, bool isFavorite)
-        {
-            return new ViewEntity(entityMetadata.ObjectTypeCode,
-                entityMetadata.LogicalName,
-                entityMetadata.GetDisplayLabel(),
-                entityMetadata.SchemaName,
-                GetLabel(entityMetadata.Description),
-                entityMetadata.IsCustomEntity ?? false,
-                entityMetadata.IsActivity ?? false,
-                entityMetadata.IsValidForAdvancedFind ?? false,
-                entityMetadata.IsPrivate ?? false,
-                entityMetadata.IsIntersect ?? false,
-                iconData,
-                isFavorite);
-        }
-
         /// <param name="getEntityDisplayName">Display name of another table, for the related tables of lookups</param>
         internal static EntityDetail CreateEntityDetail(EntityMetadata entityMetadata, Func<string, string> getEntityDisplayName)
         {

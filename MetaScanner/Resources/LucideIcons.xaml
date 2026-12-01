@@ -18,7 +18,7 @@
     ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
     OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-    The "arrow-left", "arrow-right", "external-link", "search" and "x" icons are derived from the Feather project:
+    The "arrow-left", "arrow-right", "chevron-down", "chevron-right", "external-link", "plus", "search" and "x" icons are derived from the Feather project:
 
     The MIT License (MIT)
 
@@ -93,4 +93,12 @@
     <Geometry x:Key="LucideArrowLeft">M12 19l-7 -7l7 -7 M19 12H5</Geometry>
     <!-- table -->
     <Geometry x:Key="LucideTable">M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2z M12 3v18 M3 9h18 M3 15h18</Geometry>
+    <!-- chevron-down -->
+    <Geometry x:Key="LucideChevronDown">M6 9l6 6l6 -6</Geometry>
+    <!-- chevron-right -->
+    <Geometry x:Key="LucideChevronRight">M9 18l6 -6l-6 -6</Geometry>
+    <!-- exclamation mark of circle-alert, without the circle and stretched to fill the canvas -->
+    <Geometry x:Key="LucideExclamation">M12 4v10 M12 20h0.01</Geometry>
+    <!-- plus -->
+    <Geometry x:Key="LucidePlus">M5 12h14 M12 5v14</Geometry>
 </ResourceDictionary>

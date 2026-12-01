@@ -1,4 +1,5 @@
-﻿using Formula81.XrmToolBox.Tools.MetaScanner.Models;
+﻿using Formula81.XrmToolBox.Shared.XrmParts.Components;
+using Formula81.XrmToolBox.Tools.MetaScanner.Models;
 using Microsoft.Xrm.Sdk.Metadata;
 using System;
 using System.Collections.Generic;
@@ -10,7 +11,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Helpers
     {
         internal const int ScanResultsMax = 5000;
 
-        internal static IList<ScanResult> Scan(IEnumerable<EntityMetadata> entityMetadatas, IDictionary<string, MetaEntity> entities, string text, out bool limitExceeded)
+        internal static IList<ScanResult> Scan(IEnumerable<EntityMetadata> entityMetadatas, IDictionary<string, TableItem> entities, string text, out bool limitExceeded)
         {
             var results = new List<ScanResult>();
             limitExceeded = false;

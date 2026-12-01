@@ -3,6 +3,7 @@ using Formula81.XrmToolBox.Shared.Core.Extensions.ComponentModel;
 using Formula81.XrmToolBox.Shared.Parts.Utilities;
 using Formula81.XrmToolBox.Shared.Xrm;
 using Formula81.XrmToolBox.Shared.Xrm.Caches;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using Formula81.XrmToolBox.Tools.AuditGoggles.Caches;
 using Formula81.XrmToolBox.Tools.AuditGoggles.Components;
 using Formula81.XrmToolBox.Tools.AuditGoggles.Exceptions;
@@ -31,7 +32,7 @@ using F81Rect = Formula81.XrmToolBox.Shared.Parts.Components.Rect;
 
 namespace Formula81.XrmToolBox.Tools.AuditGoggles
 {
-    public partial class AuditGogglesPluginControl : PluginControlBase, IMessageBusHost, IGitHubPlugin, IPayPalPlugin
+    public partial class AuditGogglesPluginControl : PluginControlBase, IMessageBusHost, IGitHubPlugin, IPayPalPlugin, ITableListHost
     {
         private const string ServiceClientNotAvailableMessage = "Service Client is not available";
 
@@ -88,6 +89,16 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
             ResumeLayout(false);
         }
 
+        string ITableListHost.TableSortBy { get => Settings.EntitySortBy; set => Settings.EntitySortBy = value; }
+        string ITableListHost.TableCriteria { get => Settings.EntityCriteria; set => Settings.EntityCriteria = value; }
+        bool ITableListHost.IsFavoriteTable(string logicalName) => Settings.IsFavoriteAuditEntity(logicalName);
+        void ITableListHost.FavorizeTable(string logicalName) => Settings.FavorizeAuditEntities(logicalName);
+        void ITableListHost.SaveTableListSettings() => SaveSettings();
+        // A click adds records (TableListViewModel.TableInvoked), so nothing is selected
+        bool ITableListHost.CanChangeTable() => true;
+        void ITableListHost.TableSelected(TableItem tableItem, string attributeLogicalName) { }
+        void ITableListHost.ShowTableListError(Exception exception, string title) => ShowErrorDialog(exception, title);
+
         internal void CallFxbPlugin()
         {
             OnOutgoingMessage?.Invoke(this, new MessageBusEventArgs(FetchXmlBuilderSourcePluginName)
@@ -118,12 +129,12 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
 
         internal IEnumerable<EntityReference> ShowAuditRecordInputDialog(string logicalName = null)
         {
-            var auditEntities = _auditGogglesView.AuditEntityViewModel.AuditEntities;
+            var entityListViewModel = _auditGogglesView.EntityListViewModel;
             var window = new AuditRecordInputWindow()
             {
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                AuditEntities = auditEntities,
-                AuditEntity = string.IsNullOrEmpty(logicalName) ? null : auditEntities.FirstOrDefault(ae => ae.Name.Equals(logicalName))
+                AuditEntities = entityListViewModel.Entities,
+                AuditEntity = entityListViewModel.Find(logicalName)
             };
             var center = WindowUtility.CalculateCenter(window.Width, window.Height, GetWindowBounds());
             window.Left = center.X;
@@ -135,7 +146,7 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
 
             var entityRefs = (window.ShowDialog() ?? false)
                 && window.AuditEntity != null
-                && window.Ids.Any() ? window.Ids.Select(i => new EntityReference(window.AuditEntity.Name, i))
+                && window.Ids.Any() ? window.Ids.Select(i => new EntityReference(window.AuditEntity.LogicalName, i))
                     : Enumerable.Empty<EntityReference>();
 
             return entityRefs.ToList();
@@ -229,18 +240,13 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
                 Message = message,
                 Work = (backgroundWorker, doWorkEventArgs) =>
                 {
+                    // Only audit-enabled tables, which the table list also requires as its fixed criterion
                     var entityMetadatas = ServiceClient.GetAllEntityMetadata()
-                        //.Where(em => em.IsValidForAdvancedFind ?? false);
-                        .Where(em => em.IsAuditEnabled?.Value ?? false);
+                        .Where(em => em.IsAuditEnabled?.Value ?? false)
+                        .ToList();
                     var entityIconDatas = EntityIconCache.Instance.GetMany(entityMetadatas);
                     doWorkEventArgs.Result = entityMetadatas
-                        .Select(em => new AuditEntity(em.ObjectTypeCode,
-                            em.LogicalName,
-                            em.DisplayName?.UserLocalizedLabel?.Label ?? em.LogicalName,
-                            em.IsAuditEnabled?.Value ?? false,
-                            entityIconDatas[em.LogicalName],
-                            Settings.IsFavoriteAuditEntity(em.LogicalName)))
-                        .OrderBy(ae => ae.DisplayName)
+                        .Select(em => new TableItem(em, entityIconDatas[em.LogicalName], Settings.IsFavoriteAuditEntity(em.LogicalName)))
                         .ToList();
                 },
                 PostWorkCallBack = runWorkerCompletedEventArgs =>
@@ -248,7 +254,7 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
                     try
                     {
                         runWorkerCompletedEventArgs.ThrowIfError();
-                        _auditGogglesView.AuditEntityViewModel.SetAuditEntities(runWorkerCompletedEventArgs.Result as IEnumerable<AuditEntity>);
+                        _auditGogglesView.EntityListViewModel.SetEntities(runWorkerCompletedEventArgs.Result as IEnumerable<TableItem>);
                     }
                     catch (Exception exception)
                     {
@@ -431,6 +437,7 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
         {
             base.OnConnectionUpdated(e);
 
+            _auditGogglesView.EntityListViewModel.Clear();
             _auditGogglesView.AuditRecordViewModel.Clear();
             _auditGogglesView.EntityAuditViewModel.Clear();
             ResetEntityAuditLoad();
@@ -441,6 +448,7 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles
             EntityNameCache.Instance.ServiceClient = e.ConnectionDetail.ServiceClient;
 
             LoadSettings();
+            _auditGogglesView.EntityListViewModel.NotifySettingsChanged();
             LoadAuditEntitiesAsync();
         }
 

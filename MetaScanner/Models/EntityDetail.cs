@@ -1,10 +1,11 @@
-﻿using System.Collections.Generic;
+﻿using Formula81.XrmToolBox.Shared.XrmParts.Components;
+using System.Collections.Generic;
 
 namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
 {
     public class EntityDetail
     {
-        public MetaEntity Entity { get; }
+        public TableItem Entity { get; }
         public string EntitySetName { get; }
         public string PrimaryIdAttribute { get; }
         public string PrimaryNameAttribute { get; }
@@ -15,7 +16,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
         public IEnumerable<MetaPrivilege> Privileges { get; }
         public IEnumerable<MetaProperty> Properties { get; }
 
-        public EntityDetail(MetaEntity entity, string entitySetName, string primaryIdAttribute, string primaryNameAttribute, string ownershipType,
+        public EntityDetail(TableItem entity, string entitySetName, string primaryIdAttribute, string primaryNameAttribute, string ownershipType,
             IEnumerable<MetaAttribute> attributes, IEnumerable<MetaRelationship> relationships, IEnumerable<MetaKey> keys,
             IEnumerable<MetaPrivilege> privileges, IEnumerable<MetaProperty> properties)
         {

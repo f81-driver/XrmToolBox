@@ -1,4 +1,6 @@
 ﻿using Formula81.XrmToolBox.Shared.Parts.Input;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
+using Formula81.XrmToolBox.Shared.XrmParts.ViewModels;
 using Formula81.XrmToolBox.Tools.AuditGoggles.Models;
 using Formula81.XrmToolBox.Tools.AuditGoggles.ViewModels;
 using System;
@@ -17,7 +19,7 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles.Views
 
         private readonly AuditGogglesPluginControl _auditGogglesPluginControl;
 
-        public AuditEntityViewModel AuditEntityViewModel { get; }
+        public TableListViewModel EntityListViewModel { get; }
         public AuditRecordViewModel AuditRecordViewModel { get; }
         public EntityAuditViewModel EntityAuditViewModel { get; }
 
@@ -27,10 +29,16 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles.Views
         {
             _auditGogglesPluginControl = auditGogglesPluginControl;
 
-            AuditEntityViewModel = new AuditEntityViewModel(_auditGogglesPluginControl);
+            // A click on a table adds audit records of it; Audit enabled always applies, so it is not in the criteria dropdown
+            EntityListViewModel = new TableListViewModel(_auditGogglesPluginControl,
+                new[] { TableListViewModel.AuditEnabledKey }, TableListViewModel.AllTablesKey)
+            {
+                Mode = TableListMode.Invoke
+            };
             AuditRecordViewModel = new AuditRecordViewModel(_auditGogglesPluginControl);
             EntityAuditViewModel = new EntityAuditViewModel(_auditGogglesPluginControl);
 
+            EntityListViewModel.TableInvoked += EntityListViewModel_TableInvoked;
             AuditRecordViewModel.ColorChanged += AuditRecordViewModel_ColorChanged;
             AuditRecordViewModel.AuditRecordsChanged += AuditRecordViewModel_AuditRecordsChanged;
             EntityAuditViewModel.EntityAuditsReset += EntityAuditViewModel_EntityAuditsReset;
@@ -142,9 +150,12 @@ namespace Formula81.XrmToolBox.Tools.AuditGoggles.Views
             EntityAuditViewModel?.UpdateColorCombination(auditRecord);
         }
 
-        private void AuditEntityFilterTextBox_FilterChanged(string filter)
+        private void EntityListViewModel_TableInvoked(object sender, TableItem tableItem)
         {
-            AuditEntityViewModel.SetFilter(filter);
+            if (AuditRecordViewModel.AddCommand.CanExecute(tableItem.LogicalName))
+            {
+                AuditRecordViewModel.AddCommand.Execute(tableItem.LogicalName);
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 using Formula81.XrmToolBox.Shared.Core.Components;
 using System;
 
-namespace Formula81.XrmToolBox.Tools.ViewDriver.Models
+namespace Formula81.XrmToolBox.Shared.XrmParts.Components
 {
     /// <summary>
     /// One checkbox of the table filter dropdown
@@ -30,7 +30,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Models
         /// <summary>How the criterion reads in the summary of the dropdown while it applies</summary>
         public string SummaryLabel => AppliesWhenUnchecked ? $"Not {Label.ToLowerInvariant()}" : Label;
 
-        private readonly Func<ViewEntity, bool> _isMatch;
+        private readonly Func<TableItem, bool> _isMatch;
 
         private bool _isChecked;
         public bool IsChecked { get => _isChecked; set => SetValue(nameof(IsChecked), value, ref _isChecked); }
@@ -39,7 +39,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Models
         /// <summary>False while All tables locks the criteria</summary>
         public bool IsEnabled { get => _isEnabled; set => SetValue(nameof(IsEnabled), value, ref _isEnabled); }
 
-        public TableCriterion(string key, string label, string toolTip, bool isRequirement, Func<ViewEntity, bool> isMatch, bool appliesWhenUnchecked = false)
+        public TableCriterion(string key, string label, string toolTip, bool isRequirement, Func<TableItem, bool> isMatch, bool appliesWhenUnchecked = false)
         {
             Key = key;
             Label = label;
@@ -49,9 +49,9 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Models
             _isMatch = isMatch;
         }
 
-        public bool IsMatch(ViewEntity viewEntity)
+        public bool IsMatch(TableItem tableItem)
         {
-            return _isMatch(viewEntity);
+            return _isMatch(tableItem);
         }
     }
 }

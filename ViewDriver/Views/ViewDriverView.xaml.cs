@@ -1,4 +1,5 @@
 using Formula81.XrmToolBox.Shared.Parts.Input;
+using Formula81.XrmToolBox.Shared.XrmParts.ViewModels;
 using Formula81.XrmToolBox.Tools.ViewDriver.Controls;
 using Formula81.XrmToolBox.Tools.ViewDriver.Models;
 using Formula81.XrmToolBox.Tools.ViewDriver.ViewModels;
@@ -31,7 +32,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Views
         private object _dragItem;
         private InsertionAdorner _insertionAdorner;
 
-        public EntityListViewModel EntityListViewModel { get; }
+        public TableListViewModel EntityListViewModel { get; }
         public ViewListViewModel ViewListViewModel { get; }
         public ViewEditorViewModel ViewEditorViewModel { get; }
         public PreviewViewModel PreviewViewModel { get; }
@@ -40,13 +41,12 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Views
         {
             _viewDriverPluginControl = viewDriverPluginControl;
 
-            EntityListViewModel = new EntityListViewModel(_viewDriverPluginControl);
+            // By default only the tables that can have personal views; intersect tables are not hidden on top of that
+            EntityListViewModel = new TableListViewModel(_viewDriverPluginControl, "advancedfind", "public", "intersect");
             ViewListViewModel = new ViewListViewModel(_viewDriverPluginControl);
             ViewEditorViewModel = new ViewEditorViewModel(_viewDriverPluginControl);
             PreviewViewModel = new PreviewViewModel(_viewDriverPluginControl, ViewEditorViewModel);
 
-            EntityListViewModel.FilterReset += EntityListViewModel_FilterReset;
-            EntityListViewModel.PropertyChanged += EntityListViewModel_PropertyChanged;
             ViewEditorViewModel.LayoutChanged += ViewEditorViewModel_LayoutChanged;
             PreviewViewModel.ColumnsReset += PreviewViewModel_ColumnsReset;
 
@@ -133,11 +133,6 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Views
 
         #region Filters
 
-        private void EntityFilterInput_FilterChanged(string filter)
-        {
-            EntityListViewModel.SetFilter(filter);
-        }
-
         private void ViewFilterInput_FilterChanged(string filter)
         {
             ViewListViewModel.SetFilter(filter);
@@ -146,21 +141,6 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.Views
         private void AvailableFilterInput_FilterChanged(string filter)
         {
             ViewEditorViewModel.SetAvailableFilter(filter);
-        }
-
-        private void EntityListViewModel_FilterReset(object sender, EventArgs e)
-        {
-            EntityFilterInput.Clear();
-        }
-
-        private void EntityListViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(EntityListViewModel.SelectedEntity)
-                && EntityListViewModel.SelectedEntity != null)
-            {
-                // Wait for the items to be (re)generated after a filter or source change
-                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => EntityListBox.ScrollIntoView(EntityListViewModel.SelectedEntity)));
-            }
         }
 
         #endregion

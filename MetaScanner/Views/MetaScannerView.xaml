@@ -4,11 +4,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:localmocks="clr-namespace:Formula81.XrmToolBox.Tools.MetaScanner.Mocks"
              xmlns:localmodels="clr-namespace:Formula81.XrmToolBox.Tools.MetaScanner.Models"
              xmlns:localviewmodels="clr-namespace:Formula81.XrmToolBox.Tools.MetaScanner.ViewModels"
              xmlns:f81partscontrols="clr-namespace:Formula81.XrmToolBox.Shared.Parts.Controls"
              xmlns:f81xrmpartsconverters="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Converters"
+             xmlns:f81xrmpartscontrols="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Controls"
              mc:Ignorable="d"
              d:DesignHeight="760" d:DesignWidth="1200">
     <UserControl.Resources>
@@ -107,100 +107,69 @@
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
 
-            <!-- Context menu of a table in the list; Tag of the item is the EntityListViewModel -->
-            <ContextMenu x:Key="MetaEntityContextMenu" x:Shared="False">
-                <MenuItem Header="Copy Logical Name"
+            <!-- A round badge holding one glyph, as in the column indicators of the columns grid -->
+            <Style x:Key="GlyphBadgeBorderStyle" TargetType="Border">
+                <Setter Property="Width" Value="18" />
+                <Setter Property="Height" Value="18" />
+                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Margin" Value="1,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <!-- Expander whose header is a chevron and the header text: chevron down while open, right while closed -->
+            <Style x:Key="ChevronExpanderStyle" TargetType="Expander">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Expander">
+                            <DockPanel>
+                                <ToggleButton DockPanel.Dock="Top" Focusable="False" Cursor="Hand"
+                                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Padding="0,1">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                                        <Path x:Name="ChevronPath" Style="{StaticResource LucideIconStyle}" Stroke="DimGray" Data="{StaticResource LucideChevronRight}" />
+                                                    </Viewbox>
+                                                    <ContentPresenter Margin="4,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="ChevronPath" Property="Data" Value="{StaticResource LucideChevronDown}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" />
+                            </DockPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsExpanded" Value="True">
+                                    <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Context menu of a choice of the selected column; Tag of the placement target is the EntityDetailViewModel -->
+            <ContextMenu x:Key="MetaOptionContextMenu" x:Shared="False">
+                <MenuItem Header="Copy Value"
                           Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding LogicalName}">
+                          CommandParameter="{Binding Value}">
                     <MenuItem.Icon>
                         <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
                             <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideCopy}" />
                         </Viewbox>
                     </MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="Copy Schema Name"
-                          Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding SchemaName}" />
                 <MenuItem Header="Copy Display Name"
                           Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding DisplayName}" />
-                <Separator />
-                <MenuItem Command="{Binding PlacementTarget.Tag.FavorizeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding}">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem">
-                            <Setter Property="Header" Value="Add to Favorites" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                    <Setter Property="Header" Value="Remove from Favorites" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                    <MenuItem.Icon>
-                        <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
-                            <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideStar}" />
-                        </Viewbox>
-                    </MenuItem.Icon>
-                </MenuItem>
+                          CommandParameter="{Binding Label}" />
             </ContextMenu>
-
-            <DataTemplate x:Key="MetaEntityDataTemplate" DataType="localmodels:MetaEntity">
-                <Grid Height="34" ToolTip="{Binding ToolTip}" Background="Transparent">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="22" />
-                    </Grid.ColumnDefinitions>
-                    <Image Width="22" Height="22" Source="{Binding Converter={StaticResource IIconifiableToImageConverter}}" Stretch="None" />
-                    <StackPanel Grid.Column="1" Margin="4,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding LogicalName}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <!-- Favorite star: always shown for favorites, otherwise only on hover -->
-                    <Button Grid.Column="2" Focusable="False" Cursor="Hand"
-                            Command="{Binding DataContext.FavorizeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                            CommandParameter="{Binding}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="Transparent">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Setter Property="Visibility" Value="Hidden" />
-                                <Setter Property="ToolTip" Value="Add to Favorites" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Setter Property="ToolTip" Value="Remove from Favorites" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <Viewbox Width="16" Height="16">
-                            <Path Data="{StaticResource LucideStar}">
-                                <Path.Style>
-                                    <Style TargetType="Path" BasedOn="{StaticResource LucideIconStyle}">
-                                        <Setter Property="Stroke" Value="Gray" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                                <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Path.Style>
-                            </Path>
-                        </Viewbox>
-                    </Button>
-                </Grid>
-            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel>
@@ -264,71 +233,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Tables -->
-            <Grid x:Name="EntityListGrid" Background="Gray"
-                  DataContext="{Binding EntityListViewModel, ElementName=MetaScannerViewRoot, Mode=OneTime}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="26" />
-                    <RowDefinition Height="26" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <f81partscontrols:FilterInputControl x:Name="EntityFilterInput" Margin="0,0,0,2" Placeholder="Filter tables..."
-                                                     FilterChanged="EntityFilterInput_FilterChanged"
-                                                     ToolTip="Filter on display name, logical name, schema name or type code" />
-                <Grid Grid.Row="1" Margin="0,0,0,2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <ComboBox VerticalContentAlignment="Center"
-                              ItemsSource="{x:Static localviewmodels:EntityListViewModel.Categories}"
-                              SelectedItem="{Binding Category}" />
-                    <ComboBox Grid.Column="1" Width="110" Margin="2,0,0,0" VerticalContentAlignment="Center" ToolTip="Sort tables by"
-                              ItemsSource="{x:Static localviewmodels:EntityListViewModel.SortOptions}"
-                              SelectedItem="{Binding SortBy}" />
-                </Grid>
-                <ListBox x:Name="EntityListBox" Grid.Row="2" BorderThickness="0"
-                         HorizontalContentAlignment="Stretch"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         VirtualizingPanel.IsVirtualizing="True"
-                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                         VirtualizingPanel.VirtualizationMode="Recycling"
-                         ItemTemplate="{StaticResource MetaEntityDataTemplate}"
-                         ItemsSource="{Binding EntitiesViewSource}"
-                         SelectedItem="{Binding SelectedEntity}">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                            <Setter Property="ContextMenu" Value="{StaticResource MetaEntityContextMenu}" />
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <TextBlock FontWeight="Bold" Foreground="DimGray" Margin="4,6,0,2">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Text" Value="Tables" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Name}" Value="True">
-                                                        <Setter Property="Text" Value="Favorites" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ListBox.GroupStyle>
-                    <d:ListBox.ItemsSource>
-                        <localmocks:MetaEntityItemsSource />
-                    </d:ListBox.ItemsSource>
-                </ListBox>
-                <TextBlock Grid.Row="3" Text="{Binding CountText}" Foreground="White" Margin="6,3" />
-            </Grid>
+            <f81xrmpartscontrols:TableListControl DataContext="{Binding EntityListViewModel, ElementName=MetaScannerViewRoot, Mode=OneTime}" />
 
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
@@ -556,11 +461,32 @@
                                             </ContextMenu>
                                         </DataGrid.ContextMenu>
                                         <DataGrid.Columns>
+                                            <!-- Glyphs without a header: required level for now, room for more indicators -->
+                                            <DataGridTemplateColumn Width="Auto" MinWidth="22" CanUserResize="False" SortMemberPath="RequiredSortOrder">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate DataType="localmodels:MetaAttribute">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="3,0">
+                                                            <!-- Round badges in the colors of the table badges, with ! for required and + for recommended -->
+                                                            <Border Style="{StaticResource GlyphBadgeBorderStyle}" Background="#FBDADA" ToolTip="{Binding RequiredLevel}"
+                                                                    Visibility="{Binding IsRequired, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                <Viewbox Width="11" Height="11">
+                                                                    <Path Style="{StaticResource LucideIconStyle}" Stroke="#A4262C" StrokeThickness="3.5" Data="{StaticResource LucideExclamation}" />
+                                                                </Viewbox>
+                                                            </Border>
+                                                            <Border Style="{StaticResource GlyphBadgeBorderStyle}" Background="#D6E8FA" ToolTip="{Binding RequiredLevel}"
+                                                                    Visibility="{Binding IsRecommended, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                <Viewbox Width="11" Height="11">
+                                                                    <Path Style="{StaticResource LucideIconStyle}" Stroke="#1F4E8C" StrokeThickness="3" Data="{StaticResource LucidePlus}" />
+                                                                </Viewbox>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="Display Name" Binding="{Binding DisplayName}" Width="190" />
                                             <DataGridTextColumn Header="Logical Name" Binding="{Binding LogicalName}" Width="190" />
                                             <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="120" />
                                             <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" MinWidth="120" />
-                                            <DataGridTextColumn Header="Required" Binding="{Binding RequiredLevel}" Width="110" />
                                             <DataGridCheckBoxColumn Header="Custom" Binding="{Binding IsCustom, Mode=OneWay}" Width="60"
                                                                     ElementStyle="{StaticResource CenteredCheckBoxStyle}" />
                                             <DataGridCheckBoxColumn Header="Audit" Binding="{Binding IsAuditEnabled, Mode=OneWay}" Width="50"
@@ -612,8 +538,9 @@
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
-                                                    <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="*" MinHeight="80" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DisplayName}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -626,18 +553,37 @@
                                                             </MultiBinding>
                                                         </TextBlock.Text>
                                                     </TextBlock>
-                                                    <TextBlock Text="{Binding Details}" Foreground="DimGray" TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Row="1" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" FontStyle="Italic" />
-                                                <StackPanel Grid.Row="2" Margin="0,8,0,0"
-                                                            Visibility="{Binding HasOptions, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                    <TextBlock Text="Choices" FontWeight="Bold" Margin="0,0,0,2" />
-                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Background="White">
+                                                <!-- Takes no space when the column has no description -->
+                                                <TextBlock Grid.Row="1" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" FontStyle="Italic">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Description}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Description}" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <!-- Below the properties: choices of a choice, multi choice, state, status or yes/no column; closed by default like the formula -->
+                                                <Expander Grid.Row="4" Margin="0,8,0,0" Style="{StaticResource ChevronExpanderStyle}"
+                                                          IsExpanded="{Binding DataContext.IsChoicesExpanded, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                          Visibility="{Binding HasOptions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <Expander.Header>
+                                                        <TextBlock Text="{Binding OptionCount, StringFormat=Choices ({0})}" FontWeight="Bold" />
+                                                    </Expander.Header>
+                                                    <Border Margin="0,2,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Background="White">
                                                         <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                                             <ItemsControl ItemsSource="{Binding Options}" AlternationCount="2">
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate DataType="localmodels:MetaOption">
-                                                                        <Border x:Name="OptionBorder" Padding="4,2" ToolTip="{Binding Description}">
+                                                                        <Border x:Name="OptionBorder" Padding="4,2" ToolTip="{Binding Description}" Background="Transparent"
+                                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                                                ContextMenu="{StaticResource MetaOptionContextMenu}">
                                                                             <Grid>
                                                                                 <Grid.ColumnDefinitions>
                                                                                     <ColumnDefinition Width="14" />
@@ -646,8 +592,10 @@
                                                                                 </Grid.ColumnDefinitions>
                                                                                 <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Color}" />
                                                                                 <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
-                                                                                         FontFamily="Consolas" Foreground="DimGray" />
-                                                                                <TextBox Grid.Column="2" Text="{Binding Label, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}" />
+                                                                                         FontFamily="Consolas" Foreground="DimGray"
+                                                                                         Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
+                                                                                <TextBox Grid.Column="2" Text="{Binding Label, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
+                                                                                         Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
                                                                             </Grid>
                                                                         </Border>
                                                                         <DataTemplate.Triggers>
@@ -660,15 +608,85 @@
                                                             </ItemsControl>
                                                         </ScrollViewer>
                                                     </Border>
-                                                </StackPanel>
-                                                <TextBlock Grid.Row="3" Text="All properties" FontWeight="Bold" Margin="0,8,0,2" />
-                                                <DataGrid Grid.Row="4" Style="{StaticResource MetaDataGridStyle}" BorderThickness="1" BorderBrush="{StaticResource DividerBrush}"
-                                                          ItemsSource="{Binding Properties}">
+                                                </Expander>
+                                                <!-- Calculated or rollup column: the formula definition made readable, below the properties.
+                                                     Closed by default; it stays open or closed while browsing the columns of a table. -->
+                                                <Expander Grid.Row="5" Margin="0,8,0,0" Style="{StaticResource ChevronExpanderStyle}"
+                                                          IsExpanded="{Binding DataContext.IsFormulaExpanded, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                                                          Visibility="{Binding HasFormula, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <Expander.Header>
+                                                        <TextBlock Text="{Binding Formula.Header}" FontWeight="Bold" />
+                                                    </Expander.Header>
+                                                    <Border Margin="0,2,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Background="White" Padding="6,4"
+                                                            DataContext="{Binding Formula}"
+                                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}">
+                                                        <Border.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="Copy Formula"
+                                                                          Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                          CommandParameter="{Binding Text}">
+                                                                    <MenuItem.Icon>
+                                                                        <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
+                                                                            <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideCopy}" />
+                                                                        </Viewbox>
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <MenuItem Header="Copy Raw XML"
+                                                                          Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                          CommandParameter="{Binding RawDefinition}" />
+                                                            </ContextMenu>
+                                                        </Border.ContextMenu>
+                                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                            <ItemsControl ItemsSource="{Binding Lines}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate DataType="localmodels:MetaFormulaLine">
+                                                                        <Grid Margin="{Binding IndentMargin}">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="80" />
+                                                                                <ColumnDefinition Width="*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock Text="{Binding Keyword}" FontWeight="Bold" Foreground="{StaticResource AccentDarkBrush}" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontFamily="Consolas" TextWrapping="Wrap" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </ScrollViewer>
+                                                    </Border>
+                                                </Expander>
+                                                <TextBlock Grid.Row="2" Text="All properties" FontWeight="Bold" Margin="0,8,0,2" />
+                                                <DataGrid Grid.Row="3" Style="{StaticResource MetaDataGridStyle}" BorderThickness="1" BorderBrush="{StaticResource DividerBrush}"
+                                                          ItemsSource="{Binding Properties}"
+                                                          Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}">
                                                     <DataGrid.Columns>
                                                         <DataGridTextColumn Header="Property" Binding="{Binding Name}" Width="150" />
-                                                        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"
-                                                                            ElementStyle="{StaticResource WrappingTextBlockStyle}" />
+                                                        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*">
+                                                            <DataGridTextColumn.ElementStyle>
+                                                                <!-- Long values such as a formula definition take one line; Copy Value copies all of it -->
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource WrappingTextBlockStyle}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSingleLine}" Value="True">
+                                                                            <Setter Property="TextWrapping" Value="NoWrap" />
+                                                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </DataGridTextColumn.ElementStyle>
+                                                        </DataGridTextColumn>
                                                     </DataGrid.Columns>
+                                                    <DataGrid.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Copy Value"
+                                                                      Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                      CommandParameter="{Binding PlacementTarget.SelectedItem.CopyValue, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                                <MenuItem.Icon>
+                                                                    <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
+                                                                        <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideCopy}" />
+                                                                    </Viewbox>
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </ContextMenu>
+                                                    </DataGrid.ContextMenu>
                                                 </DataGrid>
                                             </Grid>
                                         </Grid>

@@ -3,6 +3,7 @@ using Formula81.XrmToolBox.Shared.Core.Helpers;
 using Formula81.XrmToolBox.Shared.Parts.Utilities;
 using Formula81.XrmToolBox.Shared.Xrm;
 using Formula81.XrmToolBox.Shared.Xrm.Caches;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using Formula81.XrmToolBox.Tools.ViewDriver.Helpers;
 using Formula81.XrmToolBox.Tools.ViewDriver.Models;
 using Formula81.XrmToolBox.Tools.ViewDriver.Views;
@@ -32,7 +33,7 @@ using MessageBox = System.Windows.MessageBox;
 
 namespace Formula81.XrmToolBox.Tools.ViewDriver
 {
-    public partial class ViewDriverPluginControl : PluginControlBase, IMessageBusHost, IGitHubPlugin, IPayPalPlugin
+    public partial class ViewDriverPluginControl : PluginControlBase, IMessageBusHost, IGitHubPlugin, IPayPalPlugin, ITableListHost
     {
         private const string ServiceClientNotAvailableMessage = "Service Client is not available";
 
@@ -129,7 +130,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver
                     var entityMetadatas = response.EntityMetadata.ToList();
                     var entityIconDatas = EntityIconCache.Instance.GetMany(entityMetadatas);
                     var entities = entityMetadatas
-                        .Select(em => MetadataHelper.CreateEntity(em,
+                        .Select(em => new TableItem(em,
                             entityIconDatas.TryGetValue(em.LogicalName, out var iconData) ? iconData : null,
                             Settings.IsFavoriteEntity(em.LogicalName)))
                         .ToList();
@@ -146,7 +147,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver
                             return;
                         }
                         runWorkerCompletedEventArgs.ThrowIfError();
-                        var (entities, currentUserId, owners) = ((List<ViewEntity>, Guid, List<ViewOwner>))runWorkerCompletedEventArgs.Result;
+                        var (entities, currentUserId, owners) = ((List<TableItem>, Guid, List<ViewOwner>))runWorkerCompletedEventArgs.Result;
                         _currentUserId = currentUserId;
                         _viewDriverView.ViewListViewModel.SetOwners(owners);
                         var entityListViewModel = _viewDriverView.EntityListViewModel;
@@ -217,9 +218,22 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver
 
         #endregion
 
+        #region Table list
+
+        string ITableListHost.TableSortBy { get => Settings.EntitySortBy; set => Settings.EntitySortBy = value; }
+        string ITableListHost.TableCriteria { get => Settings.EntityCriteria; set => Settings.EntityCriteria = value; }
+        bool ITableListHost.IsFavoriteTable(string logicalName) => Settings.IsFavoriteEntity(logicalName);
+        void ITableListHost.FavorizeTable(string logicalName) => Settings.FavorizeEntity(logicalName);
+        void ITableListHost.SaveTableListSettings() => SaveSettings();
+        bool ITableListHost.CanChangeTable() => ConfirmDiscardChanges();
+        void ITableListHost.TableSelected(TableItem tableItem, string attributeLogicalName) => SelectEntity(tableItem);
+        void ITableListHost.ShowTableListError(Exception exception, string title) => ShowErrorDialog(exception, title);
+
+        #endregion
+
         #region Views
 
-        internal void SelectEntity(ViewEntity viewEntity)
+        internal void SelectEntity(TableItem viewEntity)
         {
             _viewDriverView.ViewEditorViewModel.Clear();
             _viewDriverView.PreviewViewModel.Clear();

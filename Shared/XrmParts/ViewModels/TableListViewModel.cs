@@ -1,6 +1,6 @@
 using Formula81.XrmToolBox.Shared.Core.Components;
 using Formula81.XrmToolBox.Shared.Parts.Input;
-using Formula81.XrmToolBox.Tools.ViewDriver.Models;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,13 +10,18 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
+namespace Formula81.XrmToolBox.Shared.XrmParts.ViewModels
 {
-    public class EntityListViewModel : ObservableObject
+    /// <summary>
+    /// The table list of <see cref="Controls.TableListControl"/>: table criteria, filter, sort and favorites
+    /// </summary>
+    public class TableListViewModel : ObservableObject
     {
         /// <summary>Stored with the criteria in the settings; the criterion keys stored with it are the selection to return to</summary>
-        private const string AllTablesKey = "all";
-        private static readonly string[] DefaultCriterionKeys = { "advancedfind", "public" };
+        public const string AllTablesKey = "all";
+
+        /// <summary>The requirement that tables have auditing enabled</summary>
+        public const string AuditEnabledKey = "audit";
 
         public const string DisplayNameSort = "Display name";
         public const string LogicalNameSort = "Logical name";
@@ -25,29 +30,37 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
 
         public event EventHandler FilterReset;
 
-        private readonly ViewDriverPluginControl _viewDriverPluginControl;
+        /// <summary>A table was clicked, or Enter pressed on it, in <see cref="TableListMode.Invoke"/> mode</summary>
+        public event EventHandler<TableItem> TableInvoked;
+
+        /// <summary>What a click on a table does; set it right after creating the view model</summary>
+        public TableListMode Mode { get; set; } = TableListMode.Select;
+
+        private readonly ITableListHost _host;
+        private readonly string[] _defaultCriterionKeys;
 
         private ICollectionView _entitiesViewSource;
         public ICollectionView EntitiesViewSource { get => _entitiesViewSource; private set => SetValue(nameof(EntitiesViewSource), value, ref _entitiesViewSource); }
 
-        private ViewEntity _selectedEntity;
-        public ViewEntity SelectedEntity
+        private TableItem _selectedEntity;
+        public TableItem SelectedEntity
         {
             get => _selectedEntity;
             set
             {
-                if (value == _selectedEntity || value?.IsPlaceholder == true)
+                // Invoke mode keeps no selection: moving through the list with the keyboard must not run anything
+                if (Mode == TableListMode.Invoke || value == _selectedEntity || value?.IsPlaceholder == true)
                 {
                     return;
                 }
-                if (!_viewDriverPluginControl.ConfirmDiscardChanges())
+                if (!_host.CanChangeTable())
                 {
                     // Puts the list selection back once the list is done changing it
                     Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => NotifyPropertyChanged(nameof(SelectedEntity))), DispatcherPriority.Background);
                     return;
                 }
                 SetValue(nameof(SelectedEntity), value, ref _selectedEntity);
-                _viewDriverPluginControl.SelectEntity(value);
+                _host.TableSelected(value, null);
             }
         }
 
@@ -57,6 +70,8 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         public IReadOnlyList<TableCriterion> RequirementCriteria { get; }
 
         private readonly List<TableCriterion> _criteria;
+        /// <summary>Requirements that always apply, not in the dropdown; a match is what the table must be, as for an applied requirement</summary>
+        private readonly List<TableCriterion> _fixedCriteria;
         private bool _isApplyingSettings;
 
         /// <summary>The criteria checked before All tables was, restored when it is unchecked</summary>
@@ -90,15 +105,15 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         public string CriteriaToolTip { get => _criteriaToolTip; private set => SetValue(nameof(CriteriaToolTip), value, ref _criteriaToolTip); }
 
         /// <summary>A table navigated to while the criteria hide it, shown anyway until the criteria change</summary>
-        private ViewEntity _revealedEntity;
+        private TableItem _revealedEntity;
 
         public string SortBy
         {
-            get => _viewDriverPluginControl.Settings.EntitySortBy == LogicalNameSort ? LogicalNameSort : DisplayNameSort;
+            get => _host.TableSortBy == LogicalNameSort ? LogicalNameSort : DisplayNameSort;
             set
             {
-                _viewDriverPluginControl.Settings.EntitySortBy = value;
-                _viewDriverPluginControl.SaveSettings();
+                _host.TableSortBy = value;
+                _host.SaveTableListSettings();
                 NotifyPropertyChanged(nameof(SortBy));
                 ApplySort(EntitiesViewSource);
             }
@@ -107,34 +122,51 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         private string _countText;
         public string CountText { get => _countText; private set => SetValue(nameof(CountText), value, ref _countText); }
 
-        public IEnumerable<ViewEntity> Entities { get; private set; } = Enumerable.Empty<ViewEntity>();
+        public IEnumerable<TableItem> Entities { get; private set; } = Enumerable.Empty<TableItem>();
 
         public ICommand FavorizeCommand { get; }
         public ICommand CopyCommand { get; }
 
         private string _filter;
 
-        public EntityListViewModel(ViewDriverPluginControl viewDriverPluginControl)
+        /// <param name="defaultCriterionKeys">The criteria checked when none are stored yet; <see cref="AllTablesKey"/> to show every table</param>
+        public TableListViewModel(ITableListHost host, params string[] defaultCriterionKeys)
+            : this(host, Enumerable.Empty<string>(), defaultCriterionKeys)
         {
-            _viewDriverPluginControl = viewDriverPluginControl;
+        }
+
+        /// <param name="fixedCriterionKeys">
+        /// Requirements that always apply, also with All tables, for a tool that can only use those tables (such as <see cref="AuditEnabledKey"/>).
+        /// They are left out of the dropdown and the stored criteria.
+        /// </param>
+        /// <param name="defaultCriterionKeys">The criteria checked when none are stored yet; <see cref="AllTablesKey"/> to show every table</param>
+        public TableListViewModel(ITableListHost host, IEnumerable<string> fixedCriterionKeys, params string[] defaultCriterionKeys)
+        {
+            _host = host;
+            _defaultCriterionKeys = defaultCriterionKeys;
 
             FavorizeCommand = new RelayCommand(ExecuteFavorize, CanExecuteFavorize);
             CopyCommand = new RelayCommand(ExecuteCopy, CanExecuteCopy);
 
             KindCriteria = new[]
             {
-                new TableCriterion("custom", "Custom", "Tables created by a solution, including Microsoft solutions", false, ve => ve.IsCustom),
-                new TableCriterion("system", "System", "Tables that are part of Dataverse itself", false, ve => !ve.IsCustom),
-                new TableCriterion("activity", "Activity", "Activity tables, such as email, task and appointment", false, ve => ve.IsActivity)
+                new TableCriterion("custom", "Custom", "Tables created by a solution, including Microsoft solutions", false, ti => ti.IsCustom),
+                new TableCriterion("system", "System", "Tables that are part of Dataverse itself", false, ti => !ti.IsCustom),
+                new TableCriterion("activity", "Activity", "Activity tables, such as email, task and appointment", false, ti => ti.IsActivity)
             };
-            RequirementCriteria = new[]
+            var requirementCriteria = new[]
             {
-                new TableCriterion("advancedfind", "Valid for Advanced Find", "Only these tables can have personal views", true, ve => ve.IsValidForAdvancedFind),
-                new TableCriterion("public", "Public", "Hide private tables, which are for internal use by Dataverse", true, ve => !ve.IsPrivate),
-                new TableCriterion("notintersect", "Not intersect", "Hide the intersect tables of many-to-many relationships", true, ve => !ve.IsIntersect),
+                new TableCriterion("advancedfind", "Valid for Advanced Find", "Tables that can be queried in Advanced Find; only these can have views", true, ti => ti.IsValidForAdvancedFind),
+                new TableCriterion("public", "Public", "Hide private tables, which are for internal use by Dataverse", true, ti => !ti.IsPrivate),
+                new TableCriterion(AuditEnabledKey, "Audit enabled", "Only tables with auditing enabled", true, ti => ti.IsAuditEnabled),
+                // Unchecked hides them, as for deprecated tables below: letting them in is what takes a check
+                new TableCriterion("intersect", "Intersect", "Show the intersect tables of many-to-many relationships", true, ti => !ti.IsIntersect, appliesWhenUnchecked: true),
                 // Unchecked hides them: deprecated tables are rarely wanted, so letting them in is what takes a check
-                new TableCriterion("deprecated", "Deprecated", "Show tables whose display name starts with [Deprecated] or (Deprecated)", true, ve => !ve.IsDeprecated, appliesWhenUnchecked: true)
+                new TableCriterion("deprecated", "Deprecated", "Show tables whose display name starts with [Deprecated] or (Deprecated)", true, ti => !ti.IsDeprecated, appliesWhenUnchecked: true)
             };
+            var fixedKeys = new HashSet<string>(fixedCriterionKeys ?? Enumerable.Empty<string>());
+            _fixedCriteria = requirementCriteria.Where(tc => fixedKeys.Contains(tc.Key)).ToList();
+            RequirementCriteria = requirementCriteria.Except(_fixedCriteria).ToList();
             _criteria = KindCriteria.Concat(RequirementCriteria).ToList();
             foreach (var criterion in _criteria)
             {
@@ -163,14 +195,14 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         private void SaveCriteria()
         {
             var keys = _isAllTables ? new[] { AllTablesKey }.Concat(_keysBeforeAllTables) : GetCheckedKeys();
-            _viewDriverPluginControl.Settings.EntityCriteria = string.Join(",", keys);
-            _viewDriverPluginControl.SaveSettings();
+            _host.TableCriteria = string.Join(",", keys);
+            _host.SaveTableListSettings();
         }
 
         private void ApplyCriteriaSettings()
         {
-            var entityCriteria = _viewDriverPluginControl.Settings.EntityCriteria;
-            var keys = new HashSet<string>(entityCriteria == null ? DefaultCriterionKeys : entityCriteria.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            var tableCriteria = _host.TableCriteria;
+            var keys = new HashSet<string>(tableCriteria == null ? _defaultCriterionKeys : tableCriteria.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             _isAllTables = keys.Remove(AllTablesKey);
             NotifyPropertyChanged(nameof(IsAllTables));
             _keysBeforeAllTables = _isAllTables ? keys : new HashSet<string>();
@@ -200,10 +232,11 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
 
         private void UpdateCriteriaText()
         {
+            var fixedText = _fixedCriteria.Any() ? $"\nAlways: {string.Join(", ", _fixedCriteria.Select(tc => tc.Label))}" : string.Empty;
             if (_isAllTables)
             {
                 CriteriaText = "All tables";
-                CriteriaToolTip = "Show every table";
+                CriteriaToolTip = "Show every table" + fixedText;
                 return;
             }
             var checkedKinds = KindCriteria.Where(tc => tc.IsChecked).Select(tc => tc.Label).ToList();
@@ -213,12 +246,13 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
                 : checkedRequirements.Any() ? $"{kindsText} (+{checkedRequirements.Count})"
                 : kindsText;
             CriteriaToolTip = $"Show: {kindsText}"
-                + (checkedRequirements.Any() ? $"\nOnly: {string.Join(", ", checkedRequirements)}" : string.Empty);
+                + (checkedRequirements.Any() ? $"\nOnly: {string.Join(", ", checkedRequirements)}" : string.Empty)
+                + fixedText;
         }
 
         internal bool CanExecuteFavorize(object parameter)
         {
-            return parameter is ViewEntity;
+            return parameter is TableItem tableItem && !tableItem.IsPlaceholder;
         }
 
         internal bool CanExecuteCopy(object parameter)
@@ -230,17 +264,17 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         {
             try
             {
-                if (parameter is ViewEntity viewEntity)
+                if (parameter is TableItem tableItem)
                 {
-                    _viewDriverPluginControl.Settings.FavorizeEntity(viewEntity.LogicalName);
-                    viewEntity.IsFavorite = _viewDriverPluginControl.Settings.IsFavoriteEntity(viewEntity.LogicalName);
-                    _viewDriverPluginControl.SaveSettings();
+                    _host.FavorizeTable(tableItem.LogicalName);
+                    tableItem.IsFavorite = _host.IsFavoriteTable(tableItem.LogicalName);
+                    _host.SaveTableListSettings();
                     Refresh();
                 }
             }
             catch (Exception exception)
             {
-                _viewDriverPluginControl.ShowErrorDialog(exception, "Favorize Table");
+                _host.ShowTableListError(exception, "Favorize Table");
             }
         }
 
@@ -252,35 +286,46 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
             }
             catch (Exception exception)
             {
-                _viewDriverPluginControl.ShowErrorDialog(exception, "Copy");
+                _host.ShowTableListError(exception, "Copy");
             }
         }
 
-        internal ViewEntity Find(string logicalName)
+        public TableItem Find(string logicalName)
         {
-            return Entities.FirstOrDefault(ve => ve.LogicalName.Equals(logicalName, StringComparison.OrdinalIgnoreCase));
+            return logicalName == null ? null : Entities.FirstOrDefault(ti => ti.LogicalName.Equals(logicalName, StringComparison.OrdinalIgnoreCase));
         }
 
-        internal void Select(ViewEntity viewEntity)
+        /// <summary>Selects a table without asking <see cref="ITableListHost.CanChangeTable"/>, showing it when the criteria or the filter hide it</summary>
+        /// <param name="attributeLogicalName">A column to select in the table, passed on to the host</param>
+        public void Select(TableItem tableItem, string attributeLogicalName = null)
         {
-            if (viewEntity == null)
+            if (tableItem == null)
             {
                 return;
             }
             // A table hidden by the filter or criteria is shown anyway when navigated to, without changing the saved criteria
-            if (!IsVisible(viewEntity))
+            if (!IsVisible(tableItem))
             {
                 _filter = null;
                 FilterReset?.Invoke(this, EventArgs.Empty);
-                _revealedEntity = IsInCriteria(viewEntity) ? null : viewEntity;
+                _revealedEntity = IsInCriteria(tableItem) ? null : tableItem;
                 Refresh();
             }
-            _selectedEntity = viewEntity;
+            _selectedEntity = tableItem;
             NotifyPropertyChanged(nameof(SelectedEntity));
-            _viewDriverPluginControl.SelectEntity(viewEntity);
+            _host.TableSelected(tableItem, attributeLogicalName);
         }
 
-        internal void SetEntities(IEnumerable<ViewEntity> entities)
+        /// <summary>Raises <see cref="TableInvoked"/> for the table, in <see cref="TableListMode.Invoke"/> mode only</summary>
+        public void Invoke(TableItem tableItem)
+        {
+            if (Mode == TableListMode.Invoke && tableItem != null && !tableItem.IsPlaceholder)
+            {
+                TableInvoked?.Invoke(this, tableItem);
+            }
+        }
+
+        public void SetEntities(IEnumerable<TableItem> entities)
         {
             Entities = entities.ToList();
             _revealedEntity = null;
@@ -288,7 +333,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
             var entitiesViewSource = new CollectionViewSource { Source = Entities.Concat(new[] { _favoritesPlaceholder }).ToList() }.View;
             entitiesViewSource.Filter = FilterEntity;
             // Favorites first, grouped under their own header
-            entitiesViewSource.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ViewEntity.IsFavorite)));
+            entitiesViewSource.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TableItem.IsFavorite)));
             ApplySort(entitiesViewSource);
             EntitiesViewSource = entitiesViewSource;
             UpdateCountText();
@@ -300,38 +345,38 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
             {
                 return;
             }
-            var sortPropertyName = SortBy == LogicalNameSort ? nameof(ViewEntity.LogicalName) : nameof(ViewEntity.DisplayName);
+            var sortPropertyName = SortBy == LogicalNameSort ? nameof(TableItem.LogicalName) : nameof(TableItem.DisplayName);
             using (entitiesViewSource.DeferRefresh())
             {
                 entitiesViewSource.SortDescriptions.Clear();
-                entitiesViewSource.SortDescriptions.Add(new SortDescription(nameof(ViewEntity.IsFavorite), ListSortDirection.Descending));
+                entitiesViewSource.SortDescriptions.Add(new SortDescription(nameof(TableItem.IsFavorite), ListSortDirection.Descending));
                 entitiesViewSource.SortDescriptions.Add(new SortDescription(sortPropertyName, ListSortDirection.Ascending));
             }
         }
 
-        internal void Clear()
+        public void Clear()
         {
             _selectedEntity = null;
             NotifyPropertyChanged(nameof(SelectedEntity));
-            SetEntities(Enumerable.Empty<ViewEntity>());
+            SetEntities(Enumerable.Empty<TableItem>());
         }
 
-        internal void SetFilter(string filter)
+        public void SetFilter(string filter)
         {
             _filter = filter;
             Refresh();
         }
 
-        internal void NotifySettingsChanged()
+        /// <summary>The settings were (re)loaded for another connection</summary>
+        public void NotifySettingsChanged()
         {
-            // The settings were (re)loaded for another connection
             NotifyPropertyChanged(nameof(SortBy));
             ApplySort(EntitiesViewSource);
             ApplyCriteriaSettings();
             Refresh();
         }
 
-        internal void Refresh()
+        public void Refresh()
         {
             // Before refreshing, as the filter of the view asks for it
             UpdateShowsFavoritesPlaceholder();
@@ -342,7 +387,7 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
         private void UpdateShowsFavoritesPlaceholder()
         {
             // The Favorites section stays, empty, while there are favorites but all of them are hidden
-            _showsFavoritesPlaceholder = Entities.Any(ve => ve.IsFavorite) && !Entities.Any(ve => ve.IsFavorite && IsVisible(ve));
+            _showsFavoritesPlaceholder = Entities.Any(ti => ti.IsFavorite) && !Entities.Any(ti => ti.IsFavorite && IsVisible(ti));
         }
 
         private void UpdateCountText()
@@ -352,16 +397,16 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
             CountText = visibleCount == totalCount ? $"{totalCount} tables" : $"{visibleCount} of {totalCount} tables";
 
             // Favorites follow the criteria like any table, so tell how many of them are hidden
-            var hiddenEntities = Entities.Where(ve => !IsVisible(ve)).ToList();
-            HiddenFavoriteCount = hiddenEntities.Count(ve => ve.IsFavorite);
-            HiddenTableCount = hiddenEntities.Count(ve => !ve.IsFavorite);
+            var hiddenEntities = Entities.Where(ti => !IsVisible(ti)).ToList();
+            HiddenFavoriteCount = hiddenEntities.Count(ti => ti.IsFavorite);
+            HiddenTableCount = hiddenEntities.Count(ti => !ti.IsFavorite);
             HiddenFavoritesToolTip = HiddenFavoriteCount == 1 ? "1 favorite table is hidden by the table criteria or the search"
                 : $"{HiddenFavoriteCount} favorite tables are hidden by the table criteria or the search";
             HiddenTablesToolTip = HiddenTableCount == 1 ? "1 table is hidden by the table criteria or the search"
                 : $"{HiddenTableCount} tables are hidden by the table criteria or the search";
         }
 
-        private readonly ViewEntity _favoritesPlaceholder = ViewEntity.CreateFavoritesPlaceholder();
+        private readonly TableItem _favoritesPlaceholder = TableItem.CreateFavoritesPlaceholder();
         private bool _showsFavoritesPlaceholder;
 
         private int _hiddenTableCount;
@@ -379,33 +424,37 @@ namespace Formula81.XrmToolBox.Tools.ViewDriver.ViewModels
 
         private bool FilterEntity(object obj)
         {
-            return obj is ViewEntity viewEntity && (viewEntity.IsPlaceholder ? _showsFavoritesPlaceholder : IsVisible(viewEntity));
+            return obj is TableItem tableItem && (tableItem.IsPlaceholder ? _showsFavoritesPlaceholder : IsVisible(tableItem));
         }
 
-        private bool IsVisible(ViewEntity viewEntity)
+        private bool IsVisible(TableItem tableItem)
         {
-            return (viewEntity == _revealedEntity || IsInCriteria(viewEntity)) && IsMatch(viewEntity);
+            return (tableItem == _revealedEntity || IsInCriteria(tableItem)) && IsMatch(tableItem);
         }
 
-        private bool IsInCriteria(ViewEntity viewEntity)
+        private bool IsInCriteria(TableItem tableItem)
         {
+            if (!_fixedCriteria.All(tc => tc.IsMatch(tableItem)))
+            {
+                return false;
+            }
             // All criteria checked would still apply the requirements, so All tables skips the criteria instead
             if (_isAllTables)
             {
                 return true;
             }
             var checkedKinds = KindCriteria.Where(tc => tc.IsChecked).ToList();
-            return (!checkedKinds.Any() || checkedKinds.Any(tc => tc.IsMatch(viewEntity)))
-                && RequirementCriteria.Where(tc => tc.Applies).All(tc => tc.IsMatch(viewEntity));
+            return (!checkedKinds.Any() || checkedKinds.Any(tc => tc.IsMatch(tableItem)))
+                && RequirementCriteria.Where(tc => tc.Applies).All(tc => tc.IsMatch(tableItem));
         }
 
-        private bool IsMatch(ViewEntity viewEntity)
+        private bool IsMatch(TableItem tableItem)
         {
             return string.IsNullOrEmpty(_filter)
-                || Contains(viewEntity.DisplayName, _filter)
-                || Contains(viewEntity.LogicalName, _filter)
-                || Contains(viewEntity.SchemaName, _filter)
-                || viewEntity.ObjectTypeCode?.ToString() == _filter;
+                || Contains(tableItem.DisplayName, _filter)
+                || Contains(tableItem.LogicalName, _filter)
+                || Contains(tableItem.SchemaName, _filter)
+                || tableItem.ObjectTypeCode?.ToString() == _filter;
         }
 
         private static bool Contains(string value, string filter)

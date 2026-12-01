@@ -1,4 +1,5 @@
 ﻿using Formula81.XrmToolBox.Shared.Xrm.Extensions.Metadata;
+using Formula81.XrmToolBox.Shared.XrmParts.Components;
 using Formula81.XrmToolBox.Tools.MetaScanner.Models;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
@@ -20,24 +21,7 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Helpers
             nameof(EntityMetadata.Keys)
         };
 
-        internal static MetaEntity CreateEntity(EntityMetadata entityMetadata, byte[] iconData, bool isFavorite)
-        {
-            return new MetaEntity(entityMetadata.ObjectTypeCode,
-                entityMetadata.MetadataId,
-                entityMetadata.LogicalName,
-                entityMetadata.GetDisplayLabel(),
-                entityMetadata.SchemaName,
-                GetLabel(entityMetadata.Description),
-                entityMetadata.IsCustomEntity ?? false,
-                entityMetadata.IsManaged ?? false,
-                entityMetadata.IsActivity ?? false,
-                entityMetadata.IsIntersect ?? false,
-                entityMetadata.IsAuditEnabled?.Value ?? false,
-                iconData,
-                isFavorite);
-        }
-
-        internal static EntityDetail CreateEntityDetail(MetaEntity entity, EntityMetadata entityMetadata)
+        internal static EntityDetail CreateEntityDetail(TableItem entity, EntityMetadata entityMetadata)
         {
             var logicalName = entityMetadata.LogicalName;
             var attributes = (entityMetadata.Attributes ?? Enumerable.Empty<AttributeMetadata>())

@@ -21,6 +21,9 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner
 
         public string EntitySortBy { get; set; }
 
+        /// <summary>Comma separated keys of the checked table criteria, null for the defaults</summary>
+        public string EntityCriteria { get; set; }
+
         /// <summary>The table selected last, to select it again when the tool opens</summary>
         public string SelectedEntity { get; set; }
 

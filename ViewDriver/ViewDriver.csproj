@@ -82,13 +82,11 @@
     <Compile Include="Models\PreviewRow.cs" />
     <Compile Include="Models\RelatedTable.cs" />
     <Compile Include="Models\SharePrincipal.cs" />
-    <Compile Include="Models\TableCriterion.cs" />
     <Compile Include="Models\ViewTemplate.cs" />
     <Compile Include="Models\ViewAttribute.cs" />
     <Compile Include="Models\ViewColumn.cs" />
     <Compile Include="Models\ViewCondition.cs" />
     <Compile Include="Models\ViewDefinition.cs" />
-    <Compile Include="Models\ViewEntity.cs" />
     <Compile Include="Models\ViewItem.cs" />
     <Compile Include="Models\ViewOption.cs" />
     <Compile Include="Models\ViewOrder.cs" />
@@ -102,7 +100,6 @@
       <DependentUpon>ViewDriverPluginControl.cs</DependentUpon>
     </Compile>
     <Compile Include="ViewDriverSettings.cs" />
-    <Compile Include="ViewModels\EntityListViewModel.cs" />
     <Compile Include="ViewModels\PreviewViewModel.cs" />
     <Compile Include="ViewModels\ViewEditorViewModel.cs" />
     <Compile Include="ViewModels\ViewListViewModel.cs" />

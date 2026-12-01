@@ -9,6 +9,7 @@
              xmlns:localviews="clr-namespace:Formula81.XrmToolBox.Tools.ViewDriver.Views"
              xmlns:f81partscontrols="clr-namespace:Formula81.XrmToolBox.Shared.Parts.Controls"
              xmlns:f81xrmpartsconverters="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Converters"
+             xmlns:f81xrmpartscontrols="clr-namespace:Formula81.XrmToolBox.Shared.XrmParts.Controls"
              mc:Ignorable="d"
              d:DesignHeight="800" d:DesignWidth="1400">
     <UserControl.Resources>
@@ -132,41 +133,6 @@
                 <Setter Property="Stroke" Value="Gray" />
             </Style>
 
-            <!-- Context menu of a table in the list; Tag of the item is the EntityListViewModel -->
-            <ContextMenu x:Key="ViewEntityContextMenu" x:Shared="False">
-                <MenuItem Header="Copy Logical Name"
-                          Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding LogicalName}">
-                    <MenuItem.Icon>
-                        <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
-                            <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideCopy}" />
-                        </Viewbox>
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Copy Display Name"
-                          Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding DisplayName}" />
-                <Separator />
-                <MenuItem Command="{Binding PlacementTarget.Tag.FavorizeCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                          CommandParameter="{Binding}">
-                    <MenuItem.Style>
-                        <Style TargetType="MenuItem">
-                            <Setter Property="Header" Value="Add to Favorites" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                    <Setter Property="Header" Value="Remove from Favorites" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </MenuItem.Style>
-                    <MenuItem.Icon>
-                        <Viewbox Style="{StaticResource LucideMenuIconViewboxStyle}">
-                            <Path Style="{StaticResource LucideIconStyle}" Data="{StaticResource LucideStar}" />
-                        </Viewbox>
-                    </MenuItem.Icon>
-                </MenuItem>
-            </ContextMenu>
-
             <!-- Context menu of a view in the list; Tag of the item is the ViewListViewModel -->
             <ContextMenu x:Key="ViewItemContextMenu" x:Shared="False">
                 <MenuItem Header="Clone..."
@@ -219,63 +185,6 @@
                           Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                           CommandParameter="{Binding Id}" />
             </ContextMenu>
-
-            <DataTemplate x:Key="ViewEntityDataTemplate" DataType="localmodels:ViewEntity">
-                <Grid Height="34" ToolTip="{Binding ToolTip}" Background="Transparent">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="22" />
-                    </Grid.ColumnDefinitions>
-                    <Image Width="22" Height="22" Source="{Binding Converter={StaticResource IIconifiableToImageConverter}}" Stretch="None" />
-                    <StackPanel Grid.Column="1" Margin="4,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding DisplayName}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding LogicalName}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <!-- Favorite star: always shown for favorites, otherwise only on hover -->
-                    <Button Grid.Column="2" Focusable="False" Cursor="Hand"
-                            Command="{Binding DataContext.FavorizeCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                            CommandParameter="{Binding}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="Transparent">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                        <Button.Style>
-                            <Style TargetType="Button">
-                                <Setter Property="Visibility" Value="Hidden" />
-                                <Setter Property="ToolTip" Value="Add to Favorites" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Setter Property="ToolTip" Value="Remove from Favorites" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <Viewbox Width="16" Height="16">
-                            <Path Data="{StaticResource LucideStar}">
-                                <Path.Style>
-                                    <Style TargetType="Path" BasedOn="{StaticResource LucideIconStyle}">
-                                        <Setter Property="Stroke" Value="Gray" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                                <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Path.Style>
-                            </Path>
-                        </Viewbox>
-                    </Button>
-                </Grid>
-            </DataTemplate>
 
             <DataTemplate x:Key="ViewItemDataTemplate" DataType="localmodels:ViewItem">
                 <Grid Height="34" ToolTip="{Binding ToolTip}" Background="Transparent">
@@ -417,127 +326,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Tables -->
-            <Grid Background="Gray" DataContext="{Binding EntityListViewModel, ElementName=ViewDriverViewRoot, Mode=OneTime}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="26" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="26" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <f81partscontrols:FilterInputControl x:Name="EntityFilterInput" Grid.Row="2" Margin="0,2,0,0" Placeholder="Filter tables..."
-                                                     FilterChanged="EntityFilterInput_FilterChanged"
-                                                     ToolTip="Filter on display name, logical name, schema name or type code" />
-                <Grid Margin="0,0,0,2">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <!-- Table criteria: a dropdown of checkboxes -->
-                    <ToggleButton x:Name="EntityCriteriaButton" HorizontalContentAlignment="Stretch" Padding="4,0,2,0"
-                                  Background="White" BorderBrush="#FFACACAC" ToolTip="{Binding CriteriaToolTip}">
-                        <ToggleButton.Style>
-                            <Style TargetType="ToggleButton">
-                                <!-- A click on the button while the popup is open only closes it, instead of opening it again -->
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsOpen, ElementName=EntityCriteriaPopup}" Value="True">
-                                        <Setter Property="IsHitTestVisible" Value="False" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ToggleButton.Style>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" Text="{Binding CriteriaText}" TextTrimming="CharacterEllipsis" />
-                            <Path Grid.Column="1" Margin="4,0,2,0" VerticalAlignment="Center" Fill="#FF606060" Data="M0,0 L4,4 L8,0 Z" />
-                        </Grid>
-                    </ToggleButton>
-                    <Popup x:Name="EntityCriteriaPopup" PlacementTarget="{Binding ElementName=EntityCriteriaButton}" Placement="Bottom"
-                           StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
-                           IsOpen="{Binding IsChecked, ElementName=EntityCriteriaButton, Mode=TwoWay}">
-                        <Border Background="White" BorderBrush="#FFACACAC" BorderThickness="1" Padding="8,4,12,8"
-                                MinWidth="{Binding ActualWidth, ElementName=EntityCriteriaButton}">
-                            <Border.Resources>
-                                <DataTemplate x:Key="TableCriterionDataTemplate">
-                                    <CheckBox Margin="0,3" Content="{Binding Label}" ToolTip="{Binding ToolTip}"
-                                              IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
-                                </DataTemplate>
-                            </Border.Resources>
-                            <StackPanel>
-                                <CheckBox Margin="0,3" Content="All tables" FontWeight="Bold" IsChecked="{Binding IsAllTables}"
-                                          ToolTip="Show every table; uncheck to return to the criteria below" />
-                                <Separator Margin="0,4" />
-                                <TextBlock Margin="0,2,0,2" FontWeight="Bold" Foreground="DimGray" Text="Show tables that are any of" />
-                                <ItemsControl ItemsSource="{Binding KindCriteria}" ItemTemplate="{StaticResource TableCriterionDataTemplate}" />
-                                <TextBlock Margin="0,8,0,2" FontWeight="Bold" Foreground="DimGray" Text="Only tables that are" />
-                                <ItemsControl ItemsSource="{Binding RequirementCriteria}" ItemTemplate="{StaticResource TableCriterionDataTemplate}" />
-                            </StackPanel>
-                        </Border>
-                    </Popup>
-                    <ComboBox Grid.Column="1" Width="100" Margin="2,0,0,0" VerticalContentAlignment="Center" ToolTip="Sort tables by"
-                              ItemsSource="{x:Static localviewmodels:EntityListViewModel.SortOptions}"
-                              SelectedItem="{Binding SortBy}" />
-                </Grid>
-                <ListBox x:Name="EntityListBox" Grid.Row="1" BorderThickness="0"
-                         HorizontalContentAlignment="Stretch"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         VirtualizingPanel.IsVirtualizing="True"
-                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                         VirtualizingPanel.VirtualizationMode="Recycling"
-                         ItemTemplate="{StaticResource ViewEntityDataTemplate}"
-                         ItemsSource="{Binding EntitiesViewSource}"
-                         SelectedItem="{Binding SelectedEntity}">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                            <Setter Property="ContextMenu" Value="{StaticResource ViewEntityContextMenu}" />
-                            <Style.Triggers>
-                                <!-- Only there to keep the Favorites header while every favorite is hidden -->
-                                <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Setter Property="Focusable" Value="False" />
-                                    <Setter Property="ContextMenu" Value="{x:Null}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <!-- The group is a CollectionViewGroup named after IsFavorite; the hidden counts come from the list's view model -->
-                                <DataTemplate>
-                                    <DockPanel Margin="4,6,6,2">
-                                        <StackPanel x:Name="HiddenPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent"
-                                                    DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                    ToolTip="{Binding HiddenTablesToolTip}">
-                                            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
-                                                <Path Style="{StaticResource LucideIconStyle}" Stroke="DimGray" Data="{StaticResource LucideEyeOff}" />
-                                            </Viewbox>
-                                            <TextBlock x:Name="HiddenCountText" Margin="3,0,0,0" VerticalAlignment="Center" Foreground="DimGray" Text="{Binding HiddenTableCount}" />
-                                        </StackPanel>
-                                        <TextBlock x:Name="GroupNameText" FontWeight="Bold" Foreground="DimGray" Text="Tables" />
-                                    </DockPanel>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Name}" Value="True">
-                                            <Setter TargetName="GroupNameText" Property="Text" Value="Favorites" />
-                                            <Setter TargetName="HiddenCountText" Property="Text" Value="{Binding DataContext.HiddenFavoriteCount, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                                            <Setter TargetName="HiddenPanel" Property="ToolTip" Value="{Binding DataContext.HiddenFavoritesToolTip, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                                        </DataTrigger>
-                                        <!-- Nothing hidden: no indicator -->
-                                        <DataTrigger Binding="{Binding Text, ElementName=HiddenCountText}" Value="0">
-                                            <Setter TargetName="HiddenPanel" Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </ListBox.GroupStyle>
-                </ListBox>
-                <TextBlock Grid.Row="3" Text="{Binding CountText}" Foreground="White" Margin="6,3" />
-            </Grid>
+            <f81xrmpartscontrols:TableListControl DataContext="{Binding EntityListViewModel, ElementName=ViewDriverViewRoot, Mode=OneTime}" />
 
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 

@@ -10,6 +10,20 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Components\IIconifiable.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\ITableListHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\TableCriterion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\TableItem.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components\TableListMode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Controls\TableListControl.xaml.cs">
+      <DependentUpon>TableListControl.xaml</DependentUpon>
+    </Compile>
     <Compile Include="$(MSBuildThisFileDirectory)Converters\IIconifiableToImageConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ViewModels\TableListViewModel.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="$(MSBuildThisFileDirectory)Controls\TableListControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
   </ItemGroup>
 </Project>

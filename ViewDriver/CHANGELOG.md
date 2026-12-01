@@ -6,7 +6,7 @@ Initial release of View Driver, a practical way to manage Dataverse personal vie
 
 ### Features Added
 
-- Table list with icons, instant filtering, table criteria to combine (custom, system, activity, valid for Advanced Find, public, not intersect, deprecated) with a count of the tables they hide, sorting on display or logical name, favorites and the last selected table per connection
+- Table list with icons, filtering as you type (applied once you stop typing, so fast typing does not lag), table criteria to combine (custom, system, activity, valid for Advanced Find, public, audit enabled, intersect, deprecated) with a count of the tables they hide, sorting on display or logical name, favorites and the last selected table per connection
 - Personal views of the selected table, with a filter and a toggle to show system views too
 - New views from a template: built-in Default and Trace templates, and your own templates, made from an open view or edited in Manage templates; templates hold the primary name and system columns, so they work on every table
 - Round widths: tidy all column widths at once (multiples of 25 below 200, of 50 up to the maximum of 500)

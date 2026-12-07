@@ -95,6 +95,7 @@
     <Compile Include="Models\MetaPrivilege.cs" />
     <Compile Include="Models\MetaProperty.cs" />
     <Compile Include="Models\MetaRelationship.cs" />
+    <Compile Include="Models\MetaStateGroup.cs" />
     <Compile Include="Models\ScanResult.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="ViewModels\EntityDetailViewModel.cs" />

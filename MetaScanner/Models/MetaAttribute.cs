@@ -42,6 +42,10 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Models
 
         public bool HasOptions => Options != null;
         public int OptionCount => Options?.Count() ?? 0;
+
+        /// <summary>Of the state and status columns: each state with its status reasons, shown instead of the flat list of choices</summary>
+        public IReadOnlyList<MetaStateGroup> StateGroups { get; internal set; }
+        public bool HasStateGroups => StateGroups != null;
         public IEnumerable<MetaProperty> Properties => _properties.Value;
         public MetaFormula Formula => _formula.Value;
         public bool HasFormula => Formula != null;

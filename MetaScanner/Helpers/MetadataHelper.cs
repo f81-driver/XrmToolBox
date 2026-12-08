@@ -28,6 +28,14 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Helpers
                 .Select(am => new MetaAttribute(am))
                 .OrderBy(ma => ma.DisplayName)
                 .ToList();
+            var stateGroups = GetStateGroups(attributes.Select(ma => ma.Metadata));
+            if (stateGroups != null)
+            {
+                foreach (var attribute in attributes.Where(ma => ma.Metadata is StateAttributeMetadata || ma.Metadata is StatusAttributeMetadata))
+                {
+                    attribute.StateGroups = stateGroups;
+                }
+            }
             var relationships = (entityMetadata.ManyToOneRelationships ?? Enumerable.Empty<OneToManyRelationshipMetadata>())
                 .Select(MetaRelationship.FromManyToOne)
                 .Concat((entityMetadata.OneToManyRelationships ?? Enumerable.Empty<OneToManyRelationshipMetadata>())
@@ -234,14 +242,34 @@ namespace Formula81.XrmToolBox.Tools.MetaScanner.Helpers
             return $"Custom, delete: {cascadeConfiguration.Delete}";
         }
 
+        /// <summary>Each state of the table with the status reasons that belong to it; null when the table has no state and status columns</summary>
+        private static IReadOnlyList<MetaStateGroup> GetStateGroups(IEnumerable<AttributeMetadata> attributeMetadatas)
+        {
+            var stateOptions = attributeMetadatas.OfType<StateAttributeMetadata>().FirstOrDefault()?.OptionSet?.Options;
+            var statusOptions = attributeMetadatas.OfType<StatusAttributeMetadata>().FirstOrDefault()?.OptionSet?.Options;
+            if (stateOptions == null || statusOptions == null)
+            {
+                return null;
+            }
+            var statusOptionMetadatas = statusOptions.OfType<StatusOptionMetadata>().ToList();
+            return stateOptions
+                .OrderBy(om => om.Value)
+                .Select(om =>
+                {
+                    var defaultStatus = (om as StateOptionMetadata)?.DefaultStatus;
+                    var statuses = statusOptionMetadatas
+                        .Where(som => som.State == om.Value)
+                        .Select(som => new MetaOption(som.Value, GetLabel(som.Label), GetLabel(som.Description), som.Color,
+                            isDefaultStatus: som.Value == defaultStatus))
+                        .ToList();
+                    return new MetaStateGroup(CreateOption(om), statuses);
+                })
+                .ToList();
+        }
+
         private static MetaOption CreateOption(OptionMetadata optionMetadata)
         {
-            var description = GetLabel(optionMetadata.Description);
-            if (optionMetadata is StatusOptionMetadata statusOptionMetadata)
-            {
-                description = string.IsNullOrEmpty(description) ? $"Status {statusOptionMetadata.State}" : $"Status {statusOptionMetadata.State}, {description}";
-            }
-            return new MetaOption(optionMetadata.Value, GetLabel(optionMetadata.Label), description, optionMetadata.Color);
+            return new MetaOption(optionMetadata.Value, GetLabel(optionMetadata.Label), GetLabel(optionMetadata.Description), optionMetadata.Color);
         }
 
         private static string GetOwnershipName(OwnershipTypes? ownershipType)

@@ -170,6 +170,41 @@
                           Command="{Binding PlacementTarget.Tag.CopyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                           CommandParameter="{Binding Label}" />
             </ContextMenu>
+
+            <!-- A choice of the selected column: color, value and label; a default status reason is marked as such -->
+            <DataTemplate x:Key="MetaOptionTemplate" DataType="localmodels:MetaOption">
+                <Border x:Name="OptionBorder" Padding="4,2" ToolTip="{Binding Description}" Background="Transparent"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}"
+                        ContextMenu="{StaticResource MetaOptionContextMenu}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Color, TargetNullValue={x:Static Brushes.Transparent}}" />
+                        <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
+                                 FontFamily="Consolas" Foreground="DimGray"
+                                 Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
+                        <TextBox Grid.Column="2" Text="{Binding Label, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
+                                 Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
+                        <Border x:Name="DefaultBadge" Grid.Column="3" Visibility="Collapsed" Margin="6,0,0,0" Padding="5,0" CornerRadius="7"
+                                Background="{StaticResource AccentLightBrush}" VerticalAlignment="Center"
+                                ToolTip="The status reason a record gets when it is set to this state without one">
+                            <TextBlock Text="default" FontSize="10" FontWeight="Normal" Foreground="{StaticResource AccentDarkBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <DataTemplate.Triggers>
+                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                        <Setter TargetName="OptionBorder" Property="Background" Value="#F7F7F7" />
+                    </Trigger>
+                    <DataTrigger Binding="{Binding IsDefaultStatus}" Value="True">
+                        <Setter TargetName="DefaultBadge" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel>
@@ -574,38 +609,51 @@
                                                           IsExpanded="{Binding DataContext.IsChoicesExpanded, RelativeSource={RelativeSource AncestorType=TabControl}}"
                                                           Visibility="{Binding HasOptions, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                     <Expander.Header>
-                                                        <TextBlock Text="{Binding OptionCount, StringFormat=Choices ({0})}" FontWeight="Bold" />
+                                                        <TextBlock FontWeight="Bold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="{Binding OptionCount, StringFormat=Choices ({0})}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasStateGroups}" Value="True">
+                                                                            <Setter Property="Text" Value="States and status reasons" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                     </Expander.Header>
                                                     <Border Margin="0,2,0,0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" Background="White">
-                                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                                            <ItemsControl ItemsSource="{Binding Options}" AlternationCount="2">
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate DataType="localmodels:MetaOption">
-                                                                        <Border x:Name="OptionBorder" Padding="4,2" ToolTip="{Binding Description}" Background="Transparent"
-                                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}"
-                                                                                ContextMenu="{StaticResource MetaOptionContextMenu}">
-                                                                            <Grid>
-                                                                                <Grid.ColumnDefinitions>
-                                                                                    <ColumnDefinition Width="14" />
-                                                                                    <ColumnDefinition Width="90" />
-                                                                                    <ColumnDefinition Width="*" />
-                                                                                </Grid.ColumnDefinitions>
-                                                                                <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" Fill="{Binding Color}" />
-                                                                                <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
-                                                                                         FontFamily="Consolas" Foreground="DimGray"
-                                                                                         Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
-                                                                                <TextBox Grid.Column="2" Text="{Binding Label, Mode=OneWay}" Style="{StaticResource ReadOnlyTextBoxStyle}"
-                                                                                         Tag="{Binding Tag, ElementName=OptionBorder}" ContextMenu="{StaticResource MetaOptionContextMenu}" />
-                                                                            </Grid>
-                                                                        </Border>
-                                                                        <DataTemplate.Triggers>
-                                                                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                                                                <Setter TargetName="OptionBorder" Property="Background" Value="#F7F7F7" />
-                                                                            </Trigger>
-                                                                        </DataTemplate.Triggers>
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
+                                                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                            <Grid>
+                                                                <!-- Any choice column but state and status: its choices in one list -->
+                                                                <ItemsControl ItemsSource="{Binding Options}" AlternationCount="2" ItemTemplate="{StaticResource MetaOptionTemplate}">
+                                                                    <ItemsControl.Style>
+                                                                        <Style TargetType="ItemsControl">
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding HasStateGroups}" Value="True">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </ItemsControl.Style>
+                                                                </ItemsControl>
+                                                                <!-- State and status columns: each state, with the status reasons that belong to it below it -->
+                                                                <ItemsControl ItemsSource="{Binding StateGroups}"
+                                                                              Visibility="{Binding HasStateGroups, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate DataType="localmodels:MetaStateGroup">
+                                                                            <StackPanel>
+                                                                                <Border Background="{StaticResource HeaderBackgroundBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1"
+                                                                                        ToolTip="State (statecode value)">
+                                                                                    <ContentPresenter Content="{Binding State}" ContentTemplate="{StaticResource MetaOptionTemplate}" TextBlock.FontWeight="Bold" />
+                                                                                </Border>
+                                                                                <ItemsControl ItemsSource="{Binding Statuses}" AlternationCount="2" Margin="14,0,0,4"
+                                                                                              ItemTemplate="{StaticResource MetaOptionTemplate}" />
+                                                                            </StackPanel>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </Grid>
                                                         </ScrollViewer>
                                                     </Border>
                                                 </Expander>
